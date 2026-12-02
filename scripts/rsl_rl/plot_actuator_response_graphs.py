@@ -45,6 +45,20 @@ def find_step_index(values: np.ndarray, threshold_frac: float = 0.1) -> int:
     return int(candidates[0]) if len(candidates) > 0 else 0
 
 
+def sim_step_time(df: pd.DataFrame, time: np.ndarray, targets: np.ndarray) -> float:
+    """Momento del escalon segun la accion: ultima fila antes de que cambie (igual que en load_real).
+
+    No se usa joint_pos_target porque con delay cambia mas tarde y se borraria el delay.
+    Si la accion es constante en todo el csv, el csv ya arranca en el momento del escalon.
+    """
+    action_col = f"action_{int(df['joint_id'].iloc[0])}"
+    if action_col not in df:
+        return time[find_step_index(targets)]
+    actions = df[action_col].to_numpy(dtype=float)
+    changes = np.where(np.abs(np.diff(actions)) > 1e-9)[0]
+    return time[changes[0]] if len(changes) > 0 else time[0]
+
+
 def load_sim(sim_joint: str, sim_joint_graph, t0: float | None = None):
     df = pd.read_csv(f"actuator_response_results/sim_dyna/{sim_joint}/actuator_response_{sim_joint}.csv")
     #df = pd.read_csv(f"actuator_response_results/initial_sim/actuator_response_{sim_joint}.csv")
@@ -54,7 +68,7 @@ def load_sim(sim_joint: str, sim_joint_graph, t0: float | None = None):
     targets = df["joint_pos_target"].to_numpy(dtype=float)
 
     if t0 is None:
-        t0 = time[0]  # el csv ya arranca en el momento de la primera accion; alinear con el target borraria el delay
+        t0 = sim_step_time(df, time, targets)
     step_idx = int(np.argmin(np.abs(time - t0)))
     pos0 = df["joint_pos"].iloc[step_idx]
     target0 = targets[step_idx]
