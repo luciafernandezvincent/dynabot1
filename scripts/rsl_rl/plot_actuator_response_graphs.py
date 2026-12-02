@@ -5,6 +5,10 @@ import matplotlib.pyplot as plt
 
 BASE = "actuator_response_results"
 OUTPUT_DIR = os.path.join(BASE, "compare_sim_real")
+XLIM = (-0.05, 1)
+FONT_SIZE = 18  # labels, ticks, titulos y leyenda
+LABEL_PAD = 12      # separacion entre el nombre del eje y los numeros
+TICK_PAD = 8        # separacion entre los numeros y el eje
 
 # (sim_joint_name, real_joint_key, real_csv_key)
 JOINT_MAP = [
@@ -43,13 +47,14 @@ def find_step_index(values: np.ndarray, threshold_frac: float = 0.1) -> int:
 
 def load_sim(sim_joint: str, sim_joint_graph, t0: float | None = None):
     df = pd.read_csv(f"actuator_response_results/sim_dyna/{sim_joint}/actuator_response_{sim_joint}.csv")
+    #df = pd.read_csv(f"actuator_response_results/initial_sim/actuator_response_{sim_joint}.csv")
     df = df[df["joint"] == sim_joint_graph].reset_index(drop=True)
 
     time = df["time"].to_numpy(dtype=float)
     targets = df["joint_pos_target"].to_numpy(dtype=float)
 
     if t0 is None:
-        t0 = time[0]  # el csv ya arranca en el momento de la primera accion
+        t0 = time[0]  # el csv ya arranca en el momento de la primera accion; alinear con el target borraria el delay
     step_idx = int(np.argmin(np.abs(time - t0)))
     pos0 = df["joint_pos"].iloc[step_idx]
     target0 = targets[step_idx]
@@ -89,51 +94,75 @@ def load_real(real_key: str, csv_key: str, t0: float | None = None):
     }, t0
 
 
-def plot_joint_position(sim_joint: str, real_key: str, csv_key: str):
-    
-    fig, axs = plt.subplots(3, 1,figsize=(13, 10))
-    # Moved joint
+def plot_moved_joint(ax, sim_joint: str, real_key: str, csv_key: str, legend: bool = True,
+                     title: bool = True, font_size: float | None = None):
+    """Draw the sim vs real response of the joint that was actually stepped."""
     sim,  t0_sim  = load_sim(sim_joint, sim_joint)
     real, t0_real = load_real(real_key, csv_key)
-    axs[0].plot(sim["time"], sim["target"], color="tab:blue",   linestyle="--", label="Sim — target")
-    axs[0].plot(sim["time"], sim["pos"],    color="tab:blue",                   label="Sim — position")
-    axs[0].plot(real["time_req"],  real["req"],  color="tab:orange", linestyle="--", label="Real — request")
-    axs[0].plot(real["time_meas"], real["meas"], color="tab:orange",                 label="Real — measured")
+    ax.plot(sim["time"], sim["target"], color="tab:blue",   linestyle="--", label="Sim — objetivo")
+    ax.plot(sim["time"], sim["pos"],    color="tab:blue",                   label="Sim — posición")
+    ax.plot(real["time_req"],  real["req"],  color="tab:orange", linestyle="--", label="Real — comando")
+    ax.plot(real["time_meas"], real["meas"], color="tab:orange",                 label="Real — medido")
 
-    axs[0].set_xlabel("Time relative to step [s]")
-    axs[0].set_ylabel("Position change [deg]")
-    axs[0].set_title(f"Actuator response — {sim_joint}")
-    axs[0].autoscale(tight=True)
-    axs[0].set_xlim(-0.2, 1)
-    set_ylim_to_curves(axs[0], [
+    ax.set_xlabel("Tiempo relativo al escalón [s]", fontsize=font_size, labelpad=LABEL_PAD)
+    ax.set_ylabel("Cambio de posición [°]", fontsize=font_size, labelpad=LABEL_PAD)
+    if title:
+        ax.set_title(f"Respuesta del actuador — {sim_joint}", fontsize=font_size)
+    if font_size is not None:
+        ax.tick_params(labelsize=font_size, pad=TICK_PAD)
+    ax.autoscale(tight=True)
+    ax.set_xlim(*XLIM)
+    set_ylim_to_curves(ax, [
         (sim["time"],      sim["target"]),
         (sim["time"],      sim["pos"]),
         (real["time_req"],  real["req"]),
         (real["time_meas"], real["meas"]),
-    ], (-0.2, 1), margin=5.0)
-    axs[0].legend()
-    axs[0].grid(True)
+    ], XLIM, margin=5.0)
+    if legend:
+        ax.legend(fontsize=font_size)
+    ax.grid(True)
+
+    return t0_sim, t0_real
+
+
+def plot_joint_position(sim_joint: str, real_key: str, csv_key: str, other_joints=True):
+
+    plot_size = 1
+    if other_joints:
+        plot_size = 3
+
+    fig, axs = plt.subplots(plot_size, 1, figsize=(13, 10), squeeze=False)
+    axs = axs[:, 0]
+    # Moved joint
+    t0_sim, t0_real = plot_moved_joint(axs[0], sim_joint, real_key, csv_key,
+                                       title=False, font_size=FONT_SIZE)
 
     # Other joints
-    filtered_joint_map = [joint for joint in JOINT_MAP if sim_joint not in joint]
-    i = 1
-    for other_sim_joint, other_real_key, _ in filtered_joint_map:
-        sim,  _ = load_sim(sim_joint, other_sim_joint, t0=t0_sim)
-        real, _ = load_real(other_real_key, csv_key, t0=t0_real)
-        axs[i].plot(sim["time"], sim["target"], color="tab:blue",   linestyle="--", label="Sim — target")
-        axs[i].plot(sim["time"], sim["pos"],    color="tab:blue",                   label="Sim — position")
-        axs[i].plot(real["time_req"],  real["req"],  color="tab:orange", linestyle="--", label="Real — request")
-        axs[i].plot(real["time_meas"], real["meas"], color="tab:orange",                 label="Real — measured")
+    if other_joints:
+        filtered_joint_map = [joint for joint in JOINT_MAP if sim_joint not in joint]
+        i = 1
+        for other_sim_joint, other_real_key, _ in filtered_joint_map:
+            sim,  _ = load_sim(sim_joint, other_sim_joint, t0=t0_sim)
+            real, _ = load_real(other_real_key, csv_key, t0=t0_real)
+            axs[i].plot(sim["time"], sim["target"], color="tab:blue",   linestyle="--", label="Sim — objetivo")
+            axs[i].plot(sim["time"], sim["pos"],    color="tab:blue",                   label="Sim — posición")
+            axs[i].plot(real["time_req"],  real["req"],  color="tab:orange", linestyle="--", label="Real — comando")
+            axs[i].plot(real["time_meas"], real["meas"], color="tab:orange",                 label="Real — medido")
 
-        axs[i].set_xlabel("Time relative to step [s]")
-        axs[i].set_ylabel("Position change [deg]")
-        axs[i].set_title(f"Actuator response — {other_sim_joint}")
-        axs[i].autoscale(tight=True)
-        axs[i].set_xlim(-0.2, 1)
-        center_ylim_on_zero(axs[i])
-        axs[i].legend()
-        axs[i].grid(True)
-        i += 1
+            # la leyenda va solo en el primer panel; los ejes se nombran una vez para toda la figura
+            axs[i].tick_params(labelsize=FONT_SIZE, pad=TICK_PAD)
+            axs[i].autoscale(tight=True)
+            axs[i].set_xlim(*XLIM)
+            center_ylim_on_zero(axs[i])
+            axs[i].grid(True)
+            i += 1
+
+    # Un solo nombre de eje para toda la figura
+    for ax in axs:
+        ax.set_xlabel("")
+        ax.set_ylabel("")
+    fig.supxlabel("Tiempo relativo al escalón [s]", fontsize=FONT_SIZE)
+    fig.supylabel("Cambio de posición [°]", fontsize=FONT_SIZE)
 
     # Save graph
     fig.tight_layout()
@@ -145,9 +174,34 @@ def plot_joint_position(sim_joint: str, real_key: str, csv_key: str):
     plt.close(fig)
     print(f"[SAVED] {out_path}")
 
+def plot_all_moved_joints():
+    """One figure with the three stepped joints side by side."""
+    fig, axs = plt.subplots(1, len(JOINT_MAP), figsize=(6 * len(JOINT_MAP), 4.5), squeeze=False)
+    axs = axs[0, :]
+
+    for i, (sim_joint, real_key, csv_key) in enumerate(JOINT_MAP):
+        plot_moved_joint(axs[i], sim_joint, real_key, csv_key, legend=(i == 0),
+                         title=False, font_size=FONT_SIZE)
+        if i > 0:
+            axs[i].set_ylabel("")
+
+    # Save graph
+    fig.tight_layout()
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    out_path = os.path.join(OUTPUT_DIR, "all_joints_compare.png")
+    fig.savefig(out_path, dpi=300)
+    #plt.show()
+    plt.close(fig)
+    print(f"[SAVED] {out_path}")
+
+
 def main():
+    other_joints = True
     for sim_joint, real_key, csv_key in JOINT_MAP:
-        plot_joint_position(sim_joint, real_key, csv_key)
+        plot_joint_position(sim_joint, real_key, csv_key, other_joints=other_joints)
+
+    plot_all_moved_joints()
 
     # plot_joint_position("base_to_front_right_shoulder", "FRshoulder", "FRshoulder")
     # plot_joint_position("front_right_shoulder_to_arm",  "FRarm",      "FRarm")
