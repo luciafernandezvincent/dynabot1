@@ -1,0 +1,5 @@
+# base champion_natural (exp_602). foot_landing_vel -2.0: castigar la velocidad de bajada de la punta del pie en los ultimos 3 cm, para bajar el impacto sin que convenga pisar menos (falla de exp_627/628).
+env:
+  rewards:
+    foot_landing_vel:
+      weight: -2.0

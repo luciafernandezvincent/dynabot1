@@ -1,0 +1,6 @@
+# base champion_natural (exp_611). track_lin_vel_xy_exp std 0.4 -> 0.5: volver a la std que no colapso (exp_602), conservando swing_time_target.
+env:
+  rewards:
+    track_lin_vel_xy_exp:
+      params:
+        std: 0.5

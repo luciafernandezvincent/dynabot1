@@ -1,0 +1,3 @@
+exp_507_swing_target_15 — base: champion_sea
+RESULTADO: score 0.5975, no mejora. swing_time_target 1.5. De peso 1.0 a 1.5 la cadencia lenta salta de 2.18 a
+1.60 Hz, casi igual que con 2.0: el peso no ajusta fino. Por eso exp_508 ajusta el objetivo.

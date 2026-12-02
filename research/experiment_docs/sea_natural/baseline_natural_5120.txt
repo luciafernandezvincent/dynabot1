@@ -1,0 +1,28 @@
+baseline_natural_5120 — baseline de la tanda sea_natural (02/11/2026)
+======================================================================
+QUE ES
+Receta exp_414_more_comand0 (champion_v3 de delay_range + ang_vel_xy_l2 -0.2) con SEA, obs de motor,
+delay 5..8 y rel_standing_envs 0.15. Checkpoint que el usuario entreno a mano
+(logs/.../delay_range/move_sea_delayrange_morecomand0_15rel_stand_5120envs, 1500 iters, seed 42,
+5120 envs); copiado a sea_natural y evaluado con --eval-only, protocolo estratificado.
+
+POR QUE ESTA Y NO LA DE 4096
+El usuario pidio evaluar sus dos ultimas corridas. Misma receta y rel_standing 0.15:
+                          4096 envs   5120 envs
+  score                     0.5569      0.6376
+  standstill (norm)          0.490       0.871
+  quieto, pisadas Hz          2.49        0.04
+  zancada lenta mm             150         183
+  rodilla min mm              43.1        53.0
+  despeje pico mm             42.2        45.4
+  rebote accz adel/atras  3.77/2.58   3.61/2.68
+  impacto N                  105.6       113.6
+La 4096 ademas se corto y se reanudo en it 1350. Desde aca la tanda entrena con 5120 envs.
+OJO: la unica diferencia es num_envs, pero no esta demostrado que sea LA causa. Cambiar num_envs
+tambien cambia el flujo aleatorio, y en sea_delay_range la misma receta con otra seed movio el score
+hasta 0.03 (exp_505 0.6170 vs exp_513 0.5875). Por eso los mejores se confirman con otra seed.
+
+SIGUIENTE PASO Y OBJETIVO
+Levantar mas las patas sin rebotar, pasos largos y suaves: despeje pico > 60 mm, zancada lenta -> 240 mm,
+con base_acc_z (rebote, 3.61/2.68) e impacto (113.6 N) sin empeorar. base_acc_z no entra en el score:
+se vigila aparte porque eval.py ya lo mide y el juez no se toca.

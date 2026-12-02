@@ -1,0 +1,3 @@
+exp_516_swing_weight_10 — base champion_sea (receta de exp_512) con swing_time_target 1.5 -> 1.0, seed 7
+RESULTADO: score 0.5906, no mejora a exp_512 (0.6189). Seguimiento 0.867 -> 0.882, pero quieto empeora (qd rms 0.089 -> 0.370, 0.13 pisadas/s)
+y baja la marcha lenta (214 -> 191 mm). Rodilla min 38.5 mm (atras). Queda swing_time_target 1.5.

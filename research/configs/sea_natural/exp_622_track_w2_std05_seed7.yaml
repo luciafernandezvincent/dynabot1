@@ -1,0 +1,5 @@
+# base champion_natural (exp_602). track_lin_vel_xy_exp peso 1.5 -> 2.0 con std 0.5 (no 0.4 como exp_610): mas incentivo a seguir el comando lento sin el borde de std chica.
+env:
+  rewards:
+    track_lin_vel_xy_exp:
+      weight: 2.0

@@ -1,0 +1,5 @@
+# base champion_sea. swing_time_target 2.0 (x2 de exp_505, que bajo la cadencia lenta a 2.18 Hz pero no llego al objetivo).
+env:
+  rewards:
+    swing_time_target:
+      weight: 2.0

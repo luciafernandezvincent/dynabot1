@@ -1,0 +1,5 @@
+# base champion_natural (exp_605). feet_air_time 4.0 -> 5.0: sentido opuesto a exp_607, que perdio tracking y cadencia.
+env:
+  rewards:
+    feet_air_time:
+      weight: 5.0

@@ -1,0 +1,33 @@
+exp_503_stand_still_5 — base: champion_sea (= baseline_sea + stand_still -2.0, exp_502)
+=====================================================================================
+
+CAMBIO
+stand_still.weight -2.0 -> -5.0.
+
+POR QUE
+exp_501 (-0.25) no hizo nada y exp_502 (-2.0) resolvio casi todo el marcar el paso (2.71 -> 0.06 Hz) sin
+costo de marcha. La curva dosis-respuesta todavia no mostraba saturacion ni costo, y quedaba temblor
+residual (qd RMS 0.12 rad/s, action_rate 0.030). Se sube el peso para encontrar el punto donde deja de
+ayudar o empieza a costar marcha.
+
+RESULTADO: score 0.6066 (+0.0041 vs exp_502) -> NUEVO CAMPEON (por poco)
+Quieto, contra exp_502:
+  footstep_rate 0.06 -> 0.00 Hz
+  qd RMS        0.120 -> 0.055 rad/s (-54%)
+  action_rate   0.0296 -> 0.0262 (-11%)
+  deriva        10.4 -> 8.4 mm/s, yaw 0.019 -> 0.013 rad/s
+  termino standstill 0.848 -> 0.883
+Marcha: practicamente igual. tracking 0.916 -> 0.915, caidas 0.002 -> 0.003, despeje 37.1 -> 38.2 mm,
+impacto 106 N igual. Lo que empeoro: rodilla adelante min 75.4 -> 43.6 mm (vuelve al nivel de la baseline).
+
+LECTURA
+La quietud ya entra en zona de rendimientos decrecientes: x2.5 de peso compro -54% de velocidad
+articular pero solo -11% de action_rate. Ese residuo de action_rate (0.026) no lo ataca stand_still,
+que mira velocidades y no la accion: con el SEA el resorte filtra cambios chicos de accion antes de que
+se vuelvan velocidad de junta. La rodilla adelante es un minimo sobre todo el eval y ya oscilo 43-92 mm en
+delay_range con cambios no relacionados; se trata como ruido hasta verla repetirse.
+
+SIGUIENTE
+exp_504: action_rate_l2 -0.3 -> -0.5, el termino que si mira la accion (y fue #2 en delay_range).
+No se sigue subiendo stand_still: quedan solo 0.12 de termino standstill por ganar y el resto del score
+(impacto 106 N, rodilla 44 mm) tiene mas margen.

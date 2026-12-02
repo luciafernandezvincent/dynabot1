@@ -100,7 +100,7 @@ class CommandsCfg:
     base_velocity = mdp.UniformVelocityCommandCfg(
         asset_name="robot",
         resampling_time_range=(10.0, 10.0),
-        rel_standing_envs=0.1,
+        rel_standing_envs=0.15,
         rel_heading_envs=1.0,
         heading_command=True,
         heading_control_stiffness=0.5,
@@ -316,6 +316,24 @@ class RewardsCfg:
         },
     )
 
+    # peso 0 por defecto: disponible para tunear via YAML. Pedido del usuario (30/10/2026): pasos
+    # muy cortitos a baja velocidad. Swing objetivo segun la velocidad pedida, mas largo cuanto mas
+    # lento: con duty 0.5, 0.30 s es 1.7 Hz y 0.22 s es 2.3 Hz (exp_503 hace 2.7-2.9 Hz siempre).
+    swing_time_target = RewTerm(
+        func=mdp.swing_time_target_reward,
+        weight=0.0,
+        params={
+            "command_name": "base_velocity",
+            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*hand_link"),
+            "slow_speed": 0.3,
+            "slow_swing_time": 0.30,
+            "fast_speed": 1.0,
+            "fast_swing_time": 0.22,
+            "std": 0.08,
+            "min_command": 0.1,
+        },
+    )
+
     # peso 0 por defecto: no cambia la baseline, queda disponible para tunear via YAML. Pedido del
     # usuario (08/09/2026) mirando el video: que no pise tan fuerte. Penaliza el EXCESO de fuerza
     # de contacto por encima de `threshold` en el instante del apoyo, que es la misma cantidad que
@@ -330,6 +348,47 @@ class RewardsCfg:
         params={
             "sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*hand_link"),
             "threshold": 50.0,
+        },
+    )
+
+    # peso 0 por defecto: disponible para tunear via YAML. Pedido del usuario (03/11/2026): bajar el
+    # impacto. Penaliza la velocidad de BAJADA de la punta del pie en los ultimos `height_window` m
+    # antes del piso (ver mdp.foot_landing_velocity_penalty). Alternativa a foot_impact, que se
+    # esquivaba pisando menos veces (exp_627/628).
+    foot_landing_vel = RewTerm(
+        func=mdp.foot_landing_velocity_penalty,
+        weight=0.0,
+        params={
+            "asset_cfg": SceneEntityCfg("robot", body_names=".*hand_link"),
+            "height_window": 0.03,
+        },
+    )
+
+    # peso 0: disponibles para tunear via YAML. Pedido del usuario (01/12/2026): hacia atras camina
+    # bien, hacia adelante rebota y golpea con las patas delanteras (research/runs/direction_eval).
+    # Versiones de lin_vel_z_l2 y foot_landing_vel que solo actuan con comando vx > 0 (compuerta
+    # lineal de 0 en vx=gate_start a 1 en vx=gate_full, ver mdp.forward_command_gate).
+    # peso 0: reemplazo de track_lin_vel_xy_exp que paga `backward_scale` veces menos con comando
+    # hacia atras (ver mdp.track_lin_vel_xy_exp_directional). Al usarlo, track_lin_vel_xy_exp va a 0.
+    track_lin_vel_xy_exp_directional = RewTerm(
+        func=mdp.track_lin_vel_xy_exp_directional,
+        weight=0.0,
+        params={"command_name": "base_velocity", "std": math.sqrt(0.25), "backward_scale": 1.0, "blend": 0.1},
+    )
+    lin_vel_z_forward = RewTerm(
+        func=mdp.lin_vel_z_l2_forward,
+        weight=0.0,
+        params={"command_name": "base_velocity", "gate_start": 0.1, "gate_full": 0.3},
+    )
+    foot_landing_vel_forward = RewTerm(
+        func=mdp.foot_landing_velocity_penalty_forward,
+        weight=0.0,
+        params={
+            "command_name": "base_velocity",
+            "asset_cfg": SceneEntityCfg("robot", body_names="front_.*hand_link"),
+            "height_window": 0.03,
+            "gate_start": 0.1,
+            "gate_full": 0.3,
         },
     )
 
@@ -374,6 +433,31 @@ class RewardsCfg:
             "min_height": 0.11,
             "std": 0.005,
             "tanh_mult": 2.0,
+        },
+    )
+    # peso 0: disponible para tunear via YAML. Pedido del usuario (03/11/2026): el robot junta las
+    # patas hacia el centro. Penaliza (lineal, en metros) cada pie que quede mas de -min_offset por
+    # DENTRO de la linea lateral de su cadera (shoulder_link), en el marco yaw del torso. Abrir no se
+    # castiga. min_offset se calibra con stance_lateral_offset_* de eval.py; ver rewards.py.
+    # Listas explicitas + preserve_order para que pie i y cadera i sean la misma pata.
+    stance_width = RewTerm(
+        func=mdp.stance_width_penalty,
+        weight=0.0,
+        params={
+            "foot_cfg": SceneEntityCfg(
+                "robot",
+                body_names=["back_left_hand_link", "back_right_hand_link", "front_left_hand_link", "front_right_hand_link"],
+                preserve_order=True,
+            ),
+            "hip_cfg": SceneEntityCfg(
+                "robot",
+                body_names=[
+                    "back_left_shoulder_link", "back_right_shoulder_link",
+                    "front_left_shoulder_link", "front_right_shoulder_link",
+                ],
+                preserve_order=True,
+            ),
+            "min_offset": 0.0,
         },
     )
     # peso 0: disponible para tunear via YAML. Penaliza desviarse de la pose default. Motivo

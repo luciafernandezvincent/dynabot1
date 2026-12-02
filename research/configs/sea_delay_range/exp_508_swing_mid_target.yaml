@@ -1,0 +1,8 @@
+# base champion_sea. Peso 1.5 con objetivo intermedio: swing 0.25 s a 0.3 m/s -> 0.20 s a 1.0 m/s (~2.0-2.5 Hz). De 1.0 a 1.5 la cadencia salta a 1.6 Hz: se ajusta el objetivo, no el peso.
+env:
+  rewards:
+    swing_time_target:
+      weight: 1.5
+      params:
+        slow_swing_time: 0.25
+        fast_swing_time: 0.20

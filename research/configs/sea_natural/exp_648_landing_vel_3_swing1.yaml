@@ -1,0 +1,10 @@
+# base champion_natural (exp_602). foot_landing_vel -3 + swing_time_target 1.0: exp_645 con mas guardia de cadencia (1.41 Hz).
+env:
+  rewards:
+    foot_landing_vel:
+      weight: -3.0
+    swing_time_target:
+      weight: 1.0
+      params:
+        slow_swing_time: 0.27
+        fast_swing_time: 0.21

@@ -1,0 +1,15 @@
+# base champion_sea + delta de exp_509. track_lin_vel_xy_exp 1.5 -> 2.0: la marcha larga pierde seguimiento (0.915 -> 0.868). exp_510 mostro que foot_clearance 2.0 ya le gana al tracking.
+env:
+  rewards:
+    swing_time_target:
+      weight: 1.5
+      params:
+        slow_swing_time: 0.25
+        fast_swing_time: 0.20
+    foot_clearance:
+      weight: 1.0
+      params:
+        target_height: 0.055
+        std: 0.002
+    track_lin_vel_xy_exp:
+      weight: 2.0

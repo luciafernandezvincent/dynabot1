@@ -1,0 +1,10 @@
+# base baseline_sea (NO champion_sea: ahora trae foot_clearance). Receta exactamente igual a exp_508 (stand_still -5.0, swing_time_target 1.5 con objetivo 0.25 -> 0.20 s); correr con --seed 7.
+env:
+  rewards:
+    stand_still:
+      weight: -5.0
+    swing_time_target:
+      weight: 1.5
+      params:
+        slow_swing_time: 0.25
+        fast_swing_time: 0.20

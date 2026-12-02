@@ -1,0 +1,9 @@
+exp_618_clearance_60 — base exp_602_clearance_still (campeon)
+CAMBIO: foot_clearance target_height 0.07 -> 0.06 (peso 1.0 y std 0.005 iguales).
+POR QUE: la debilidad de exp_602 que aparece con las dos seeds es la marcha lenta: v real/cmd 0.849 (seed 42) y 0.693 (exp_617, seed 7, cadencia 1.26 Hz). Una pata que sube mas tarda mas en
+el aire, y a baja velocidad eso baja la cadencia mas de lo que el paso se alarga. exp_617 subio a 78.6 mm, mas que el objetivo. Las alternativas para la marcha lenta ya fallaron: std 0.4 colapsa
+(exp_604/609/615), swing_time_target con std 0.5 no la mejoro (exp_616), lin_vel_z la empeora (exp_606/612). 60 mm sigue 15 mm sobre la baseline (45 mm).
+SE VIGILA: v real/cmd lenta y cadencia lenta suben, despeje >= 55 mm, rebote no sube. exp_619 repite con seed 7 para comparar promedio con exp_602 (0.626).
+
+RESULTADO: score 0.6101, peor que exp_602 (0.6341). v real/cmd lenta 0.849 -> 0.788 (no sube), despeje 69.2 -> 59.4 mm, rebote 2.94/2.38 -> 3.14/2.44, impacto 122.8 N, temblor quieto 0.085.
+Ver exp_619 (seed 7) para el promedio.

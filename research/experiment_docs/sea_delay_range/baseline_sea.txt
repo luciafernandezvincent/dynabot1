@@ -1,0 +1,41 @@
+baseline_sea — baseline de la tanda sea_delay_range (29/10/2026)
+=================================================================
+
+QUE ES
+Receta de exp_414_more_comand0, pedida por el usuario como punto de partida:
+  champion_v3 de delay_range (joint_deviation -0.2, gait 3.5, feet_air_time 4.0, action_rate_l2 -0.3,
+  joint_deviation_shoulder -0.5, knee_clearance 0.5 min_height 0.1, PPO 8 epochs, red 512-256-128)
+  + ang_vel_xy_l2 -0.2 (delta de exp_414_ang_vel_xy).
+Lo que cambia respecto de delay_range vive en el codigo, no en el YAML:
+  - actuador serie-elastico (SeriesElasticActuator) en vez del PD con delay,
+  - observacion de posicion/velocidad de MOTOR (motor_pos_rel / motor_vel_rel),
+  - rel_standing_envs 0.02 -> 0.1: el 10% de los comandos son exactamente cero.
+stand_still queda en 0: la baseline solo "practica" estar quieta mas seguido, no se la castiga por moverse.
+Delay de accion sorteado 5..8 (lag 4..7) en train; eval y video estratificados por lag.
+
+POR QUE CAMBIO EL JUEZ ANTES DE ESTA CORRIDA
+eval.py no media nada del pedido principal (quedarse quieto sin temblar con comando cero). Se agregaron
+las metricas standstill_* (solo envs con comando cero, tras 1 s parados) y el termino `standstill`
+(peso 0.15) en score.py. Las referencias se calibraron con ESTA corrida, asi que su termino vale 0.5.
+
+RESULTADO: score 0.5531 (valido)
+Reproduce bit a bit el checkpoint move_sea_delayrange_more_comand0 que el usuario entreno a mano
+(mismas metricas a 4 decimales): el protocolo es determinista, una diferencia entre experimentos es
+efecto del cambio y no ruido de semilla.
+
+Marcha (comando distinto de cero): buena.
+  velocity_tracking 0.914, caidas 0.001/ep, duty 0.50, zancada 2.67 Hz, orientacion estable 0.998.
+  Puntos flojos: impacto 103.6 N (alto), rodilla atras min 43.3 mm, despeje pico 35.9 mm.
+
+Quieto (comando cero): MAL, es el problema que se vio en el robot real.
+  standstill_footstep_rate_hz   2.71 Hz por pata  <- marca el paso en el lugar, igual que caminando (2.67)
+  standstill_joint_vel_rms      0.89 rad/s        <- las articulaciones nunca se detienen
+  standstill_action_rate        0.084             <- la politica sigue mandando acciones cambiantes
+  standstill_base_speed         40 mm/s de deriva, yaw 0.10 rad/s
+Lectura: sin ningun termino que castigue moverse con comando cero, a la politica le sale mas facil
+seguir trotando en el lugar (con delay 4..7 pasos y resorte en serie, mantener equilibrio estatico es
+dificil) que aprender una postura quieta. gait y feet_air_time se apagan con comando cero, asi que
+tampoco la empujan a trotar: simplemente nada la empuja a frenar.
+
+SIGUIENTE PASO
+exp_501: activar stand_still (-0.25), la palanca directa que nunca se habia probado.

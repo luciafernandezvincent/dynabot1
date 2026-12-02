@@ -1,0 +1,8 @@
+exp_608_air_time_5 — base exp_605_track_std_04
+CAMBIO: feet_air_time 4.0 -> 5.0.
+POR QUE: exp_607 (peso 3.0) bajo tracking a 0.800 y cadencia a 1.44 Hz, contra lo predicho. Si esa pendiente es real, subir el peso deberia dar mas tracking
+y cadencia, y por la relacion cadencia-impacto de exp_602/605 tambien menos golpe.
+SE VIGILA: tracking > 0.890, impacto < 127 N, y que el rebote (3.20/2.68) no suba.
+
+RESULTADO: score 0.6119, peor que exp_605 (0.6348). Tracking no sube (0.882), cadencia igual (1.56 Hz), v real/cmd lenta 0.877 -> 0.827, caidas 0.002.
+Solo mejora zancada rapida (450 mm). Con exp_607 queda claro que 4.0 esta cerca del optimo: bajar pierde rapido y subir pierde lento. No se toca mas.

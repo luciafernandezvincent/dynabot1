@@ -1,0 +1,5 @@
+# base champion_sea (stand_still -5.0). action_rate_l2 -0.3 -> -0.5: temblor residual de la accion parado.
+env:
+  rewards:
+    action_rate_l2:
+      weight: -0.5

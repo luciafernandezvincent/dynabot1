@@ -1,0 +1,4 @@
+exp_509_clearance_cap — base: champion_sea + delta de exp_508
+CAMBIO: foot_clearance 1.0, objetivo 55 mm, std 0.002 (con std 0.05 casi no castiga 40 mm de exceso).
+RESULTADO: score 0.6050. Traseras 75 -> 63 mm, delanteras 54-58 mm. Mantiene 1.62 Hz y 208 mm. Impacto 138 -> 129 N.
+Rodilla min 39.9 mm (atras), 0.45 pisadas/s quieto. Ver repeticion en exp_512.

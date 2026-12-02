@@ -26,7 +26,11 @@ def _motor_state(asset: Articulation, pick_velocity: bool) -> torch.Tensor:
     for actuator in asset.actuators.values():
         if isinstance(actuator, SeriesElasticActuator):
             value = actuator.motor_vel if pick_velocity else actuator.motor_pos
-            out[:, actuator.joint_indices] = value
+            # La observacion de reset se calcula ANTES del proximo compute del actuador, que es
+            # donde el rotor se re-sincroniza con la junta: hasta entonces motor_pos/motor_vel son
+            # los del episodio anterior. En esos entornos el motor coincide con la junta.
+            synced = actuator._initialized.unsqueeze(-1)
+            out[:, actuator.joint_indices] = torch.where(synced, value, out[:, actuator.joint_indices])
     return out
 
 
@@ -64,5 +68,7 @@ def spring_deflection(
     out = torch.zeros_like(asset.data.joint_pos)
     for actuator in asset.actuators.values():
         if isinstance(actuator, SeriesElasticActuator):
-            out[:, actuator.joint_indices] = actuator.spring_deflection
+            # sin re-sincronizar (recien reiniciado) la deflexion es cero, ver _motor_state
+            synced = actuator._initialized.unsqueeze(-1)
+            out[:, actuator.joint_indices] = torch.where(synced, actuator.spring_deflection, 0.0)
     return out

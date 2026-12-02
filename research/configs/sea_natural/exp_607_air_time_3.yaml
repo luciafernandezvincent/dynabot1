@@ -1,0 +1,5 @@
+# base champion_natural (exp_605). feet_air_time 4.0 -> 3.0: menos castigo por pisada, cadencia algo mayor y menos golpe.
+env:
+  rewards:
+    feet_air_time:
+      weight: 3.0

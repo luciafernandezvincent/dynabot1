@@ -1,0 +1,11 @@
+exp_611_swing_guard — base exp_605_track_std_04
+CAMBIO: swing_time_target 0 -> 0.5, objetivo 0.27 s a 0.3 m/s -> 0.21 s a 1.0 m/s.
+POR QUE: los colapsos rapidos (exp_604 1.06 Hz, exp_607 1.44, exp_609 1.40) tienen en comun la caida de cadencia, y exp_610 mostro que forzar tracking cuesta altura de pata.
+En sea_delay_range swing_time_target fue la palanca que fijo la cadencia (exp_505, exp_508). Aca no se usa para alargar sino como guia: 0.27 s es lo que ya hace exp_605 (duty 0.574 a 1.58 Hz), asi
+que lento no deberia cambiar, y 0.21 s pide acortar el swing rapido. Peso 0.5, menor que el 1.0-1.5 de exp_505/508, para no pelear con foot_clearance.
+SE VIGILA: cadencia rapida sostenida, tracking >= 0.89, despeje ~70 mm, y que el impacto baje por la mayor cadencia rapida.
+
+RESULTADO: score 0.6415, mejor corrida valida de la tanda (exp_604 0.6468 descartada por abandonar lo rapido). Hipotesis cumplida: sin colapso rapido (zancada rapida 461 mm) y ademas la marcha
+lenta mejora mucho: zancada lenta 222 -> 241 mm, v real/cmd 0.877 -> 0.917 (slow_gait 0.953), paso global 345 -> 372 mm. Despeje 68.1 mm, rebote 3.32/2.51 (como exp_605).
+Pierde: tracking 0.890 -> 0.869 y rodilla atras 46.9 -> 36.4 mm (knee_clearance 0.386). Impacto sigue en 126.6 N.
+DECISION: nueva base de trabajo (champion_natural.yaml).

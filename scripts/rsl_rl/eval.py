@@ -182,6 +182,19 @@ def evaluate_step(env, obs, actions, rewards, dones, extras, step: int, state: d
     state["foot_z"].append(foot_z)
     state["foot_in_contact"].append(in_contact.detach().cpu().numpy())
 
+    # ancho de apoyo (03/11/2026, pedido del usuario: "junta las patas"): cuanto esta cada pie hacia
+    # AFUERA de su cadera (origen de *_shoulder_link, fijo al torso), en el marco yaw del torso.
+    # Mismo calculo que mdp.foot_lateral_offset (reward stance_width). Informativo: no entra al score.
+    if state["hip_body_ids"] is None:
+        hip_names = [name.replace("_hand_link", "_shoulder_link") for name in state["foot_names"]]
+        state["hip_body_ids"], _ = articulation_for_feet.find_bodies(hip_names, preserve_order=True)
+        state["lateral_offset"] = []
+    root_pos_w = articulation_for_feet.data.root_pos_w.unsqueeze(1)
+    yaw_q = math_utils.yaw_quat(articulation_for_feet.data.root_quat_w).unsqueeze(1).expand(-1, foot_tip.shape[1], -1)
+    foot_y_b = math_utils.quat_apply_inverse(yaw_q, foot_tip - root_pos_w)[..., 1]
+    hip_y_b = math_utils.quat_apply_inverse(yaw_q, articulation_for_feet.data.body_pos_w[:, state["hip_body_ids"]] - root_pos_w)[..., 1]
+    state["lateral_offset"].append(((foot_y_b - hip_y_b) * torch.sign(hip_y_b)).detach().cpu().numpy().astype(np.float32))
+
     # contacto de codo (arm_link) contra el piso: no hay terminacion dura para esto (a diferencia
     # de base_link/shoulder_link), solo la penalizacion blanda de undesired_contacts. Se mide
     # aparte para saber si el robot "camina con los codos".
@@ -328,6 +341,137 @@ def evaluate_step(env, obs, actions, rewards, dones, extras, step: int, state: d
         state["speed_sum"] += float(np.linalg.norm(actual_lin_vel_b, axis=-1).mean())
         state["speed_steps"] += 1
 
+    # Quedarse quieto con comando cero (agregado 29/10/2026, pedido del usuario: en el robot real
+    # temblaba / marcaba el paso cuando no se le mandaba ningun comando). Se miden solo los envs con
+    # comando EXACTAMENTE cero (los rel_standing_envs del UniformVelocityCommand) y recien despues de
+    # STANDSTILL_SETTLE_STEPS pasos seguidos parados, para medir el temblor en regimen y no la frenada.
+    if state["has_velocity_command"]:
+        evaluate_standstill_step(env, actions, dones, first_contact, state)
+        evaluate_speed_bins_step(env, dones, first_contact, state)
+
+
+#: pasos seguidos con comando cero antes de empezar a medir (1 s a step_dt 0.02): descarta la frenada
+STANDSTILL_SETTLE_STEPS = 50
+
+#: Marcha por velocidad comandada (agregado 30/10/2026, pedido del usuario: pasos cortitos, poco
+#: naturales). Los promedios globales esconden que la cadencia casi no baja con la velocidad, asi
+#: que se miden aparte rangos de |cmd_xy| en m/s. "slow" arranca en 0.25 porque por debajo de eso
+#: stand_still pide quedarse quieto a proposito.
+SPEED_BINS = {"slow": (0.25, 0.5), "mid": (0.5, 0.75), "fast": (0.75, 1.5)}
+#: se excluyen los giros fuertes, donde las pisadas no vienen de avanzar
+SPEED_BIN_MAX_YAW_CMD = 0.3
+#: pasos seguidos en el rango antes de medir (0.5 s): descarta el transitorio del cambio de comando
+SPEED_BIN_SETTLE_STEPS = 25
+
+
+def evaluate_speed_bins_step(env, dones, first_contact, state: dict):
+    """Acumula la marcha de un paso por rango de velocidad comandada (ver compute_speed_bin_results)."""
+    articulation = env.unwrapped.scene.articulations["robot"]
+    cmd = env.unwrapped.command_manager.get_command("base_velocity")
+    cmd_speed = torch.norm(cmd[:, :2], dim=1)
+    if state["speed_bin_ids"] is None:
+        state["speed_bin_ids"] = torch.full_like(cmd_speed, -1, dtype=torch.long)
+        state["speed_bin_counter"] = torch.zeros_like(cmd_speed)
+    bin_ids = torch.full_like(state["speed_bin_ids"], -1)
+    for index, (low, high) in enumerate(SPEED_BINS.values()):
+        bin_ids[(cmd_speed >= low) & (cmd_speed < high) & (cmd[:, 2].abs() < SPEED_BIN_MAX_YAW_CMD)] = index
+    keep = (bin_ids == state["speed_bin_ids"]) & (bin_ids >= 0) & ~dones.bool()
+    state["speed_bin_counter"] = torch.where(keep, state["speed_bin_counter"] + 1, torch.zeros_like(cmd_speed))
+    state["speed_bin_ids"] = bin_ids
+    settled = state["speed_bin_counter"] > SPEED_BIN_SETTLE_STEPS
+    speed = torch.norm(articulation.data.root_lin_vel_b[:, :2], dim=1)
+    for index, name in enumerate(SPEED_BINS):
+        mask = settled & (bin_ids == index)
+        n = int(mask.sum().item())
+        if n == 0:
+            continue
+        accum = state["speed_bins"].setdefault(name, {"samples": 0, "touchdowns": 0.0, "speed": 0.0, "cmd": 0.0})
+        accum["samples"] += n
+        accum["touchdowns"] += float(first_contact[mask].float().mean(dim=1).sum().item())
+        accum["speed"] += float(speed[mask].sum().item())
+        accum["cmd"] += float(cmd_speed[mask].sum().item())
+
+
+def compute_speed_bin_results(state: dict, step_dt: float) -> dict:
+    """Marcha en regimen por rango de velocidad comandada, con claves speed_bin_<rango>_*:
+
+      samples          pasos-env medidos
+      stride_hz        pisadas por pata por segundo
+      speed_mps        rapidez real del torso
+      speed_ratio      rapidez real / rapidez comandada (detecta que no camine con comando bajo)
+      step_length_m    largo de zancada: rapidez real / stride_hz
+    """
+    results = {}
+    for name in SPEED_BINS:
+        accum = state["speed_bins"].get(name)
+        if accum is None:
+            continue
+        samples = accum["samples"]
+        stride_hz = accum["touchdowns"] / (samples * step_dt)
+        speed = accum["speed"] / samples
+        results[f"speed_bin_{name}_samples"] = samples
+        results[f"speed_bin_{name}_stride_hz"] = stride_hz
+        results[f"speed_bin_{name}_speed_mps"] = speed
+        results[f"speed_bin_{name}_speed_ratio"] = accum["speed"] / accum["cmd"]
+        results[f"speed_bin_{name}_step_length_m"] = speed / stride_hz if stride_hz > 0 else 0.0
+    return results
+
+
+def evaluate_standstill_step(env, actions, dones, first_contact, state: dict):
+    """Acumula las metricas de quietud de un paso (ver compute_standstill_results)."""
+    articulation = env.unwrapped.scene.articulations["robot"]
+    cmd = env.unwrapped.command_manager.get_command("base_velocity")
+    standing = torch.norm(cmd, dim=1) < 1e-6
+    actions = actions.detach().clone()
+    if state["standstill_counter"] is None:
+        state["standstill_counter"] = torch.zeros(env.unwrapped.num_envs, device=env.unwrapped.device)
+        state["standstill_prev_actions"] = actions
+        state["standstill_touchdowns"] = torch.zeros(first_contact.shape[1], device=env.unwrapped.device)
+    reset = dones.bool()
+    counter = torch.where(standing & ~reset, state["standstill_counter"] + 1, torch.zeros_like(state["standstill_counter"]))
+    state["standstill_counter"] = counter
+    action_delta = (actions - state["standstill_prev_actions"]).abs().mean(dim=1)
+    state["standstill_prev_actions"] = actions
+    state["standstill_env_steps"] += int(standing.sum().item())
+
+    settled = counter > STANDSTILL_SETTLE_STEPS  # > y no >=: el delta de accion necesita un paso previo quieto
+    n = int(settled.sum().item())
+    if n == 0:
+        return
+    joint_vel = articulation.data.joint_vel[settled]
+    lin_vel = articulation.data.root_lin_vel_b[settled, :2]
+    yaw_rate = articulation.data.root_ang_vel_b[settled, 2]
+    state["standstill_samples"] += n
+    state["standstill_joint_vel_sq_sum"] += float(torch.square(joint_vel).mean(dim=1).sum().item())
+    state["standstill_base_speed_sum"] += float(torch.norm(lin_vel, dim=1).sum().item())
+    state["standstill_yaw_rate_sum"] += float(yaw_rate.abs().sum().item())
+    state["standstill_action_rate_sum"] += float(action_delta[settled].sum().item())
+    state["standstill_touchdowns"] += first_contact[settled].sum(dim=0).float()
+
+
+def compute_standstill_results(state: dict, step_dt: float) -> dict:
+    """Metricas de quietud con comando cero, ya en regimen (menos es mejor en todas):
+
+      standstill_joint_vel_rms_rad_s   RMS de la velocidad articular: el temblor que se ve
+      standstill_action_rate_mean      |a_t - a_{t-1}| medio de la politica: el temblor que se manda
+      standstill_base_speed_mps        deriva del torso en el plano (se desplaza en vez de quedarse)
+      standstill_yaw_rate_rad_s        giro sobre si mismo
+      standstill_footstep_rate_hz      pisadas por pata por segundo (marcar el paso en el lugar)
+    """
+    samples = state["standstill_samples"]
+    if samples == 0:
+        return {"standstill_samples": 0, "standstill_env_steps": state["standstill_env_steps"]}
+    touchdowns = state["standstill_touchdowns"]
+    return {
+        "standstill_samples": samples,
+        "standstill_env_steps": state["standstill_env_steps"],
+        "standstill_joint_vel_rms_rad_s": float((state["standstill_joint_vel_sq_sum"] / samples) ** 0.5),
+        "standstill_action_rate_mean": state["standstill_action_rate_sum"] / samples,
+        "standstill_base_speed_mps": state["standstill_base_speed_sum"] / samples,
+        "standstill_yaw_rate_rad_s": state["standstill_yaw_rate_sum"] / samples,
+        "standstill_footstep_rate_hz": float(touchdowns.mean().item()) / (samples * step_dt),
+    }
+
 
 def compute_movement_smoothness(joint_positions):
     """Calculate smoothness as mean of second derivatives (acceleration magnitude)."""
@@ -398,6 +542,43 @@ def compute_foot_clearance(foot_z, foot_in_contact, foot_names):
     mean_all = float(np.mean(list(mean_per_foot.values()))) if mean_per_foot else 0.0
     peak_all = float(np.mean(list(peak_per_foot.values()))) if peak_per_foot else 0.0
     return mean_per_foot, peak_per_foot, mean_all, peak_all
+
+
+def compute_stance_width(lateral_offset, foot_in_contact, foot_names, cmd_vels=None) -> dict:
+    """Ancho de apoyo: offset lateral del pie respecto de su cadera, en m (positivo = por fuera).
+
+    Se resume en APOYO (pie en contacto), que es donde un pie metido angosta la base de soporte, y
+    caminando (|cmd_xy| > 0.1) para no mezclar con la pose quieta. ``narrow_rate`` = fraccion de
+    muestras en apoyo con el pie mas de 2 cm por dentro de la cadera.
+    """
+    if not lateral_offset:
+        return {}
+    off = np.array(lateral_offset)  # (T, E, F)
+    contact = np.array(foot_in_contact)[: off.shape[0]]
+    mask = contact.copy()
+    if cmd_vels:
+        walking = np.linalg.norm(np.array(cmd_vels)[: off.shape[0], :, :2], axis=-1) > 0.1
+        mask &= walking[..., None]
+    out = {"stance_lateral_offset_mean_m": None, "stance_lateral_offset_p05_m": None, "stance_narrow_rate": None,
+           "stance_lateral_offset_per_foot_m": {}, "stance_lateral_offset_p05_per_foot_m": {},
+           "stance_lateral_offset_all_mean_m": float(off.mean())}
+    if not mask.any():
+        return out
+    per_mean, per_p05 = {}, {}
+    for i, name in enumerate(foot_names):
+        vals = off[:, :, i][mask[:, :, i]]
+        if vals.size:
+            per_mean[name] = float(vals.mean())
+            per_p05[name] = float(np.percentile(vals, 5))
+    vals = off[mask]
+    out.update({
+        "stance_lateral_offset_mean_m": float(vals.mean()),
+        "stance_lateral_offset_p05_m": float(np.percentile(vals, 5)),
+        "stance_narrow_rate": float((vals < -0.02).mean()),
+        "stance_lateral_offset_per_foot_m": per_mean,
+        "stance_lateral_offset_p05_per_foot_m": per_p05,
+    })
+    return out
 
 
 def compute_knee_clearance(knee_z, knee_backward_mask, knee_forward_mask, arm_names):
@@ -722,6 +903,11 @@ def compute_results(env, state: dict) -> dict:
         "orientation_smoothness_0to1": orientation_smoothness,
         "velocity_tracking_accuracy_0to1": velocity_tracking,
         "smoothness_by_direction": compute_directional_smoothness(state, env.unwrapped.step_dt),
+        **compute_standstill_results(state, env.unwrapped.step_dt),
+        **compute_stance_width(
+            state["lateral_offset"] or [], state["foot_in_contact"] or [], state["foot_names"] or [], state["cmd_vels"]
+        ),
+        **compute_speed_bin_results(state, env.unwrapped.step_dt),
         # version de las metricas de rodilla/pie. v2 = fix del 21/09/2026 (ids de la articulacion,
         # rodilla = origen de hand_link, pie = punta de hand_link). Los results.json sin esta clave
         # son v1 y sus knee_height_* / foot_clearance_* NO miden rodilla ni pie.
@@ -1039,6 +1225,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         "foot_body_ids": None,
         "foot_tip_offset": None,
         "knee_body_ids": None,
+        "hip_body_ids": None,
+        "lateral_offset": None,
         "knee_names": None,
         "impact_sum_frames": [],
         "impact_count_frames": [],
@@ -1072,6 +1260,18 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         "has_velocity_command": None,
         "cmd_vels": None,
         "actual_vels": None,
+        "standstill_counter": None,
+        "standstill_prev_actions": None,
+        "standstill_touchdowns": None,
+        "standstill_env_steps": 0,
+        "standstill_samples": 0,
+        "standstill_joint_vel_sq_sum": 0.0,
+        "standstill_base_speed_sum": 0.0,
+        "standstill_yaw_rate_sum": 0.0,
+        "standstill_action_rate_sum": 0.0,
+        "speed_bin_ids": None,
+        "speed_bin_counter": None,
+        "speed_bins": {},
     }
     # simulate environment for a fixed number of steps
     for step in range(args_cli.num_steps):

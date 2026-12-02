@@ -1,0 +1,7 @@
+# base champion_natural (exp_611). knee_clearance 0.5 -> 1.0 (min_height 0.1): rodilla atras 36 mm.
+env:
+  rewards:
+    knee_clearance:
+      weight: 1.0
+      params:
+        min_height: 0.1

@@ -1,0 +1,10 @@
+exp_607_air_time_3 — base exp_605_track_std_04
+CAMBIO: feet_air_time 4.0 -> 3.0.
+POR QUE: en la tanda el impacto crece cuando baja la cadencia: exp_602 1.68 Hz 115.5 N, exp_605 1.58 Hz 127.2 N, exp_603 1.56 Hz 121.7 N. Con umbral 0.5 s y swings
+~0.25 s, (air - thr) es negativo y este termino cobra cada pisada: con peso 4 es el principal empuje a pisar menos (-0.18 a -0.32 por episodio medido en sea_delay_range).
+exp_606 mostro que atacar el rebote de frente cuesta tracking; aca se prueba si dar un poco mas de cadencia baja el golpe sin ese costo.
+SE VIGILA: impacto y rebote bajan sin perder despeje; el largo de paso puede bajar algo.
+
+RESULTADO: score 0.6198, peor que exp_605 (0.6348). La hipotesis fallo con el signo al reves: cadencia 1.58 -> 1.44 Hz, tracking 0.890 -> 0.800, zancada rapida 415 -> 298 mm,
+quieto 0.00 -> 0.39 Hz. El impacto baja (117.5 N) y el rebote tambien (2.54/2.37), pero por caminar mas lento, igual que exp_604.
+LECTURA: feet_air_time no frena la cadencia, sostiene la marcha a velocidad alta.

@@ -1,0 +1,11 @@
+exp_614_baseline_seed7 — receta de baseline_natural_5120, seed 7
+CAMBIO: ninguno en la receta; solo seed 42 -> 7 (5120 envs, protocolo igual).
+POR QUE: pregunta del usuario: la mejora de baseline_natural_5120 (0.6376) sobre baseline_natural_4096 (0.5569) viene de los envs? Casi toda la diferencia es quietud
+(2.49 -> 0.04 pisadas/s) y no se puede atribuir: cambiar num_envs cambia el azar, la 4096 se reanudo en la it 1350, y exp_601 (5120 envs) volvio a marcar el paso a 2.36 Hz.
+Si esta corrida se queda quieta sin stand_still, apunta a los 5120 envs; si marca el paso, la quietud de la baseline fue suerte.
+Tambien da el ruido de seed de la receta base, util para leer las diferencias de la tanda (exp_605 vs exp_611: 0.007).
+
+RESULTADO: score 0.5534. Marca el paso con comando cero (3.63 pisadas/s, qd rms 0.446), igual que baseline_natural_4096 (0.5569, 2.49 Hz).
+CONCLUSION: la quietud de baseline_natural_5120 (0.6376) fue suerte de seed, no efecto de los 5120 envs. Con 5120 envs la receta base sin stand_still no se queda quieta de forma fiable.
+Consecuencia: el nivel real de la receta base ronda 0.555; baseline_natural_5120 es un outlier favorable. Las mejoras de la tanda hay que leerlas contra ese nivel, y la quietud
+de exp_602 en adelante la sostiene stand_still -5.0, no los envs. El 5120 se mantiene por consistencia del protocolo.

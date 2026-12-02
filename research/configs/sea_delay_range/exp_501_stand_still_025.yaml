@@ -1,0 +1,5 @@
+# base baseline_sea. Activa stand_still -0.25 (castiga velocidad de torso y articulaciones con comando ~0).
+env:
+  rewards:
+    stand_still:
+      weight: -0.25

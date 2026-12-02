@@ -1,0 +1,8 @@
+# base champion_natural (exp_605). swing_time_target 0.5, objetivo 0.27 -> 0.21 s: sostener la cadencia a velocidad alta.
+env:
+  rewards:
+    swing_time_target:
+      weight: 0.5
+      params:
+        slow_swing_time: 0.27
+        fast_swing_time: 0.21

@@ -1,0 +1,6 @@
+# base champion_natural (exp_602). feet_air_time threshold 0.5 -> 0.4: cada pisada castiga menos, mas cadencia a baja velocidad (617: 1.26 Hz, v real/cmd 0.69) y menos impacto.
+env:
+  rewards:
+    feet_air_time:
+      params:
+        threshold: 0.4

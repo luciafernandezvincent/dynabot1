@@ -1,0 +1,4 @@
+exp_508_swing_mid_target — base: champion_sea
+CAMBIO: swing_time_target 1.5 con objetivo 0.25 -> 0.20 s.
+RESULTADO: score 0.6142. Lento 1.70 Hz y 203 mm, rapido 2.09 Hz y 410 mm, rodilla min 58 mm. Traseras 72-75 mm,
+delanteras 55-56 mm: se levantan de mas (pedido del usuario, 30/10). Impacto 138 N, tracking 0.872.

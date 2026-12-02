@@ -1,0 +1,4 @@
+exp_622_track_w2_std05_seed7 — receta exp_621, seed 7
+RESULTADO: 0.6067. Lento v 0.80 (vs 0.69 de exp_617) y tracking 0.893 (vs 0.812): con seed 7 si arregla la marcha lenta, pero despeje 65.9 mm y el score baja.
+Referencia: exp_602 seed42 0.6341 (lento v 0.85, impacto 115.5) / exp_617 seed7 0.6179 (lento v 0.69, impacto 132.8), media 0.626.
+DECISION: no adopta (media 0.607 < 0.626).

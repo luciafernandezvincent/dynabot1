@@ -1,0 +1,11 @@
+exp_604_track_std — base exp_602_clearance_still
+CAMBIO: track_lin_vel_xy_exp params.std 0.5 -> 0.3 (peso 1.5 igual).
+POR QUE: exp_602 perdio tracking (0.911 -> 0.880) y v real/cmd lenta (0.931 -> 0.849); exp_603 mostro que bajar la cadencia lo agrava.
+Subir el PESO del tracking no sirvio en sea_delay_range (exp_511: 0.866 contra 0.868). El problema parece ser la forma: exp(-err^2/std^2)
+con std 0.5 da 0.99 para 0.05 m/s de error, asi que con comando lento casi no hay gradiente. Con std 0.3 la pendiente es unas 3x mayor.
+SE VIGILA: tracking y v real/cmd lenta suben sin perder despeje (69 mm) ni rebote (2.94/2.38).
+
+RESULTADO: score 0.6468, el mas alto hasta aca, pero NO se adopta: es un falso positivo del score.
+Lento: la hipotesis se cumple, v real/cmd 0.849 -> 0.922, zancada 200 -> 226 mm, slow_gait 0.909.
+Rapido: tracking 0.880 -> 0.710, zancada rapida 397 -> 171 mm, frecuencia global 1.06 Hz. La politica abandona los comandos altos: con std 0.3
+un error grande no da reward ni gradiente. El score gana por suavidad (mov_suav 0.9926, rebote 2.00/1.72) porque camina despacio.

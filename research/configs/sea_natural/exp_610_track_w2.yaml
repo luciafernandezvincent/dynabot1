@@ -1,0 +1,5 @@
+# base champion_natural (exp_605). track_lin_vel_xy_exp peso 1.5 -> 2.0 con std 0.4: que la marcha rapida no se abandone.
+env:
+  rewards:
+    track_lin_vel_xy_exp:
+      weight: 2.0

@@ -1,0 +1,6 @@
+# base champion_natural (exp_602). foot_clearance target_height 70 -> 60 mm: swing mas corto, cadencia lenta mas alta.
+env:
+  rewards:
+    foot_clearance:
+      params:
+        target_height: 0.06

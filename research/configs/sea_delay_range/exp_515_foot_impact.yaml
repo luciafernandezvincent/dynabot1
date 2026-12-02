@@ -1,0 +1,5 @@
+# base champion_sea (receta de exp_512); correr con --seed 7 para comparar contra exp_512. foot_impact -0.005 (exceso sobre 50 N): el impacto es el termino mas bajo de exp_512 (137 N, norm 0.354) y subio 30 N con la marcha larga.
+env:
+  rewards:
+    foot_impact:
+      weight: -0.005

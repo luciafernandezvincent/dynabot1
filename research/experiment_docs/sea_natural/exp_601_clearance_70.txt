@@ -1,0 +1,14 @@
+exp_601_clearance_70 — base baseline_natural_5120
+CAMBIO: foot_clearance peso 0 -> 1.0, target_height 70 mm, std 0.005.
+POR QUE: el primer pedido es levantar mas las patas y baseline_natural_5120 llega a 45.4 mm de pico.
+En sea_delay_range, exp_509 (peso 1.0, 55 mm, std 0.002) subio las patas y corto el exceso de las traseras,
+pero exp_510 (peso 2.0) colapso a 0.99 Hz y tracking 0.634: ese std castiga muy fuerte. Por eso se relaja
+std a 0.005 y se sube el objetivo a 70 mm. La leccion 3 de program.md avisa que un objetivo inalcanzable
+aplana el gradiente: 70 mm esta a 1.5x del pico actual, dentro de lo que exp_506 alcanzo (73 mm).
+SE VIGILA: que el despeje suba sin que base_acc_z (3.61/2.68) ni el impacto (113.6 N) empeoren.
+
+RESULTADO: score 0.5646, no mejora a baseline_natural_5120 (0.6376).
+Patas: despeje pico 45.4 -> 64.2 mm, medio 24 -> 32.7 mm. Objetivo cumplido, sin rebote extra (accz 3.55/2.73) e
+impacto 113.6 -> 109.5 N. Pero: quieto se rompe (pisadas 0.04 -> 2.36 Hz, standstill 0.871 -> 0.593), estabilidad de
+orientacion 0.9975 -> 0.9949, v real/cmd lenta 0.931 -> 0.771 y paso global 303 -> 266 mm.
+LECTURA: casi toda la perdida es quietud y marcha lenta, no altura de pata. La quietud sin stand_still de la baseline es fragil.

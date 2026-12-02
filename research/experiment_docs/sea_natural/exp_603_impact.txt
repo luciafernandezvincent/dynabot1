@@ -1,0 +1,10 @@
+exp_603_impact — base exp_602_clearance_still
+CAMBIO: foot_impact 0 -> -0.005 (threshold 50 N).
+POR QUE: exp_602 ya levanta las patas (69 mm) pero sigue pisando a 115.5 N, el termino mas bajo del score (norm 0.393), y
+"suave" es parte del pedido. En sea_delay_range exp_515 aplico este mismo peso sobre exp_512: impacto 136.6 -> 125.4 N y rebote
+3.72/3.01 -> 3.32/2.47, pero v real/cmd lenta 0.88 -> 0.84. Es la palanca mas directa contra el golpe de la pisada.
+SE VIGILA: v real/cmd lenta (0.849), que no siga cayendo.
+
+RESULTADO: score 0.6211, peor que exp_602 (0.6341). Efecto contrario al de exp_515: impacto 115.5 -> 121.7 N, rebote 2.94/2.38 -> 3.46/2.65,
+zancada 1.68 -> 1.56 Hz, v real/cmd lenta 0.849 -> 0.786 (slow_gait 0.714 -> 0.638). Descartado.
+LECTURA: el termino empuja a pisar menos veces; con menos pisadas cada una carga mas peso. No volver a bajar la cadencia para ganar suavidad.

@@ -1,0 +1,5 @@
+# base champion_natural (exp_602). joint_deviation -0.2 -> -0.1: la pose atada puede limitar paso y velocidad a baja velocidad.
+env:
+  rewards:
+    joint_deviation:
+      weight: -0.1

@@ -1,0 +1,2 @@
+exp_513_swing_target_seed7 — misma receta que exp_505 (base baseline_sea + stand_still -5.0 + swing_time_target 1.0), seed 7
+RESULTADO: score 0.5875 (exp_505: 0.6170). La receta no repite: promedio de las dos seeds 0.6023, la mas floja de las tres candidatas.

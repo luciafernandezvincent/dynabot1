@@ -1,0 +1,9 @@
+exp_606_lin_vel_z_4 — base exp_605_track_std_04
+CAMBIO: lin_vel_z_l2 -2.0 -> -4.0.
+POR QUE: el usuario pide que no salten tanto. exp_605 consiguio pasos largos (345 mm) pero con rebote 3.20/2.68 e impacto 127.2 N.
+foot_impact fallo en exp_603 porque actua por cadencia; lin_vel_z castiga la velocidad vertical del torso, que es el salto mismo, y en toda la historia
+de la investigacion nunca se movio. En baseline aportaba solo -0.025/episodio, asi que x2 es un paso conservador.
+SE VIGILA: rebote e impacto bajan sin perder despeje (70.6 mm) ni largo de paso.
+
+RESULTADO: score 0.6256, baja contra exp_605 (0.6348), pero la hipotesis se cumple: rebote 3.20/2.68 -> 2.87/2.12, impacto 127.2 -> 118.0 N, mov_suav 0.9878 -> 0.9884.
+Cuesta tracking 0.890 -> 0.858, v real/cmd lenta 0.877 -> 0.849 y paso global 345 -> 307 mm. No se adopta tal cual; el peso sirve contra el salto y queda para probar en -3.

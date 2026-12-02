@@ -1,0 +1,14 @@
+exp_505_swing_target — base: champion_sea (exp_503, stand_still -5.0)
+=====================================================================
+
+CAMBIO
+swing_time_target.weight 0 -> 1.0. Reward nuevo: swing objetivo 0.30 s a 0.3 m/s -> 0.22 s a 1.0 m/s.
+
+POR QUE
+Pasos cortitos, poco naturales (pedido del usuario, 30/10). Barrido por velocidad de exp_503: cadencia
+2.7-2.9 Hz a cualquier velocidad, 131 mm de zancada a 0.35 m/s.
+
+RESULTADO: score 0.6170 (+0.0159 vs exp_503) -> NUEVO CAMPEON
+Rango lento (0.25-0.5 m/s): 2.65 -> 2.18 Hz, zancada 134 -> 158 mm, v real/cmd 0.905 -> 0.876.
+Rango rapido: 2.73 -> 2.44 Hz, zancada 324 -> 355 mm. Rodilla min 43.6 -> 56.6 mm, despeje 38.2 -> 47.3 mm,
+caidas 0.003 -> 0.000. Peor: impacto 106 -> 116 N.

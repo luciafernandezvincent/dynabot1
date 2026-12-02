@@ -1,0 +1,10 @@
+# base champion_natural (exp_602). foot_landing_vel -5 + swing_time_target 1.0: la suavidad de exp_643 (rebote 1.57) con la cadencia sostenida mas fuerte.
+env:
+  rewards:
+    foot_landing_vel:
+      weight: -5.0
+    swing_time_target:
+      weight: 1.0
+      params:
+        slow_swing_time: 0.27
+        fast_swing_time: 0.21

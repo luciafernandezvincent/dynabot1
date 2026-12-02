@@ -1,0 +1,7 @@
+# base champion_natural (exp_602). Reward nuevo stance_width (03/11, pedido del usuario: junta las patas). Pie en apoyo a +35 mm de la cadera en promedio, pero p05 -37 mm y 8.6% del apoyo >2 cm por dentro (exp_602), peor adelante. w=-5, min_offset 15 mm. seed 7.
+env:
+  rewards:
+    stance_width:
+      weight: -5.0
+      params:
+        min_offset: 0.015

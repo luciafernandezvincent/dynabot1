@@ -1,0 +1,10 @@
+exp_615_champion_seed7 — receta de exp_611_swing_guard, seed 7
+CAMBIO: ninguno; seed 42 -> 7.
+POR QUE: exp_614 mostro que la baseline de seed 42 tuvo suerte (0.6376 vs 0.5534 con seed 7). exp_611 (0.6415) podria tener la misma suerte. Antes de seguir apilando cambios sobre exp_611
+hay que saber si su marcha (zancada lenta 241 mm, v real/cmd 0.917, despeje 68 mm, quieto 0.00 Hz) se reproduce.
+SE VIGILA: score cerca de 0.64 y las mismas metricas de marcha; en particular que la marcha rapida no colapse (sea_natural mostro ese borde 3 veces).
+
+RESULTADO: score 0.5538. NO se reproduce: misma receta que exp_611 (0.6415) pero colapsa la locomocion: tracking 0.667, v real/cmd lenta 0.572, paso global 120 mm, zancada rapida 99 mm.
+Quieto si se sostiene (0.00 Hz, stand_still). El rebote bajo (2.28/2.22) es solo porque casi no avanza.
+CONCLUSION: exp_611 no es una receta robusta. Cuarto colapso de la tanda (exp_604, exp_607, exp_609, exp_615), y todos con track std 0.4 o 0.3. exp_602 (std 0.5) no colapso.
+La causa mas probable es la std angosta: el reward de tracking no da gradiente con errores grandes, y si temprano la politica se queda en marcha lenta no sale.

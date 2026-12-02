@@ -1,0 +1,255 @@
+experimento: exp_611_swing_guard
+score: 0.6415
+valido: true
+terminos_score:
+  velocity_tracking: 0.4722
+  orientation_stability: 0.7255
+  orientation_smoothness: 0.5535
+  movement_smoothness: 0.515
+  impact: 0.3714
+  foot_clearance: 0.7484
+  knee_clearance: 0.3862
+  standstill: 0.8793
+  slow_gait: 0.9529
+  gait: 1.0
+metricas:
+  velocity_tracking_accuracy_0to1: 0.8693181872367859
+  fall_rate_per_episode: 0.0
+  duty_factor_mean: 0.573342
+  stride_frequency_hz_mean: 1.5558999999999998
+  foot_clearance_peak_m: 0.06811522254720329
+  knee_height_min_backward_m: 0.03643396496772766
+  knee_height_min_forward_m: 0.04403306171298027
+  impact_force_mean: 126.57001196485734
+  orientation_stability_0to1: 0.9957880378224604
+  orientation_smoothness_0to1: 0.14139901521409207
+  movement_smoothness: 0.9873514711159744
+  joint_deviation_mean_rad: 0.13715260356036016
+  standstill_joint_vel_rms_rad_s: 0.05180328009275493
+  standstill_action_rate_mean: 0.028214548534389785
+  standstill_base_speed_mps: 0.008594008562072694
+  standstill_yaw_rate_rad_s: 0.013364409816756075
+  standstill_footstep_rate_hz: 0.0022209587434703815
+video: research/runs/sea_natural/exp_611_swing_guard/exp_611_swing_guard.mp4
+variante: sea_natural
+timestamp: '2026-11-02T23:11:02'
+protocolo:
+  task: Dyna1-Flat-v0
+  iterations: 1500
+  num_envs: 5120
+  seed: 42
+  eval_num_envs: 1000
+  eval_num_steps: 1000
+  action_delay_range:
+  - 5
+  - 8
+  action_delay_train: sorteado por env, re-sorteado en cada episodio
+  action_delay_eval: 'estratificado: partes iguales por delay, fijo toda la corrida'
+  variant: sea_natural
+  experiment_name: anymal_d_flat/sea_natural
+base: research/configs/sea_natural/champion_natural.yaml
+delta_de_este_experimento:
+  env:
+    rewards:
+      swing_time_target:
+        weight: 0.5
+        params:
+          slow_swing_time: 0.27
+          fast_swing_time: 0.21
+hiperparametros_efectivos:
+  env:
+    rewards:
+      joint_deviation:
+        weight: -0.2
+      gait:
+        weight: 3.5
+      feet_air_time:
+        weight: 4.0
+      action_rate_l2:
+        weight: -0.3
+      joint_deviation_shoulder:
+        weight: -0.5
+      knee_clearance:
+        weight: 0.5
+        params:
+          min_height: 0.1
+      ang_vel_xy_l2:
+        weight: -0.2
+      foot_clearance:
+        weight: 1.0
+        params:
+          target_height: 0.07
+          std: 0.005
+      stand_still:
+        weight: -5.0
+      track_lin_vel_xy_exp:
+        params:
+          std: 0.4
+      swing_time_target:
+        weight: 0.5
+        params:
+          slow_swing_time: 0.27
+          fast_swing_time: 0.21
+  agent:
+    algorithm:
+      num_learning_epochs: 8
+    actor:
+      hidden_dims:
+      - 512
+      - 256
+      - 128
+    critic:
+      hidden_dims:
+      - 512
+      - 256
+      - 128
+hiperparametros_efectivos_del_entrenamiento:
+  env:
+    episode_length_s: 20.0
+    rewards:
+      track_lin_vel_xy_exp:
+        weight: 1.5
+        params:
+          command_name: base_velocity
+          std: 0.4
+      track_ang_vel_z_exp:
+        weight: 0.75
+        params:
+          command_name: base_velocity
+          std: 0.5
+      lin_vel_z_l2:
+        weight: -2.0
+      ang_vel_xy_l2:
+        weight: -0.2
+      dof_torques_l2:
+        weight: -2.5e-05
+      dof_acc_l2:
+        weight: -2.5e-07
+      action_rate_l2:
+        weight: -0.3
+      feet_air_time:
+        weight: 4.0
+        params:
+          sensor_cfg: dict
+          command_name: base_velocity
+          threshold: 0.5
+      undesired_contacts:
+        weight: -1.0
+        params:
+          sensor_cfg: dict
+          threshold: 1.0
+      gait:
+        weight: 3.5
+        params:
+          std: 0.1
+          max_err: 0.2
+          velocity_threshold: 0.5
+          synced_feet_pair_names: tuple
+          asset_cfg: dict
+          sensor_cfg: dict
+      air_time_variance:
+        weight: 0.0
+        params:
+          sensor_cfg: dict
+      stance_time:
+        weight: 0.0
+        params:
+          sensor_cfg: dict
+          target_contact_time: 0.15
+          std: 0.01
+      swing_time_target:
+        weight: 0.5
+        params:
+          command_name: base_velocity
+          sensor_cfg: dict
+          slow_speed: 0.3
+          slow_swing_time: 0.27
+          fast_speed: 1.0
+          fast_swing_time: 0.21
+          std: 0.08
+          min_command: 0.1
+      foot_impact:
+        weight: 0.0
+        params:
+          sensor_cfg: dict
+          threshold: 50.0
+      stand_still:
+        weight: -5.0
+        params:
+          command_name: base_velocity
+          threshold: 0.2
+          joint_vel_scale: 0.01
+          asset_cfg: dict
+      foot_clearance:
+        weight: 1.0
+        params:
+          asset_cfg: dict
+          target_height: 0.07
+          std: 0.005
+          tanh_mult: 2.0
+      knee_clearance:
+        weight: 0.5
+        params:
+          asset_cfg: dict
+          min_height: 0.1
+          std: 0.005
+          tanh_mult: 2.0
+      joint_deviation:
+        weight: -0.2
+      joint_deviation_shoulder:
+        weight: -0.5
+        params:
+          asset_cfg: dict
+      termination_penalty:
+        weight: 0.0
+      flat_orientation_l2:
+        weight: -5.0
+      dof_pos_limits:
+        weight: 0.0
+  agent:
+    num_steps_per_env: 24
+    max_iterations: 1500
+    seed: 42
+    experiment_name: anymal_d_flat/sea_natural
+    algorithm:
+      class_name: PPO
+      num_learning_epochs: 8
+      num_mini_batches: 4
+      learning_rate: 0.001
+      schedule: adaptive
+      gamma: 0.99
+      lam: 0.95
+      entropy_coef: 0.005
+      desired_kl: 0.01
+      max_grad_norm: 1.0
+      optimizer: adam
+      value_loss_coef: 1.0
+      use_clipped_value_loss: true
+      clip_param: 0.2
+      normalize_advantage_per_mini_batch: false
+      share_cnn_encoders: false
+      rnd_cfg: null
+      symmetry_cfg: null
+    policy: {}
+    actor:
+      class_name: MLPModel
+      hidden_dims:
+      - 512
+      - 256
+      - 128
+      activation: elu
+      obs_normalization: false
+      distribution_cfg:
+        class_name: GaussianDistribution
+        init_std: 1.0
+        std_type: scalar
+    critic:
+      class_name: MLPModel
+      hidden_dims:
+      - 512
+      - 256
+      - 128
+      activation: elu
+      obs_normalization: false
+      distribution_cfg: null
+    empirical_normalization: {}

@@ -1,0 +1,13 @@
+# base champion_sea + delta de exp_509 con foot_clearance 2.0: las traseras quedaron en 63 mm, objetivo 55 mm.
+env:
+  rewards:
+    swing_time_target:
+      weight: 1.5
+      params:
+        slow_swing_time: 0.25
+        fast_swing_time: 0.20
+    foot_clearance:
+      weight: 2.0
+      params:
+        target_height: 0.055
+        std: 0.002

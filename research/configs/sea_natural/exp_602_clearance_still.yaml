@@ -1,0 +1,10 @@
+# base baseline_sea. Delta de exp_601 + stand_still -5.0: exp_601 volvio a marcar el paso con comando cero.
+env:
+  rewards:
+    foot_clearance:
+      weight: 1.0
+      params:
+        target_height: 0.07
+        std: 0.005
+    stand_still:
+      weight: -5.0

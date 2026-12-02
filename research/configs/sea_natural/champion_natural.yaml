@@ -1,0 +1,34 @@
+# Campeon de sea_natural: receta exp_602 (baseline_sea + foot_clearance 1.0 a 70 mm, std 0.005; stand_still -5.0).
+# Confirmado con 2 seeds (exp_602 0.6341, exp_617 0.6179). exp_611 (std 0.4 + swing guide) colapso con seed 7 (exp_615).
+env:
+  rewards:
+    joint_deviation:
+      weight: -0.2
+    gait:
+      weight: 3.5
+    feet_air_time:
+      weight: 4.0
+    action_rate_l2:
+      weight: -0.3
+    joint_deviation_shoulder:
+      weight: -0.5
+    knee_clearance:
+      weight: 0.5
+      params:
+        min_height: 0.1
+    ang_vel_xy_l2:
+      weight: -0.2
+    foot_clearance:
+      weight: 1.0
+      params:
+        target_height: 0.07
+        std: 0.005
+    stand_still:
+      weight: -5.0
+agent:
+  algorithm:
+    num_learning_epochs: 8
+  actor:
+    hidden_dims: [512, 256, 128]
+  critic:
+    hidden_dims: [512, 256, 128]

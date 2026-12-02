@@ -1,0 +1,5 @@
+# base champion_sea. swing_time_target 1.0: swing 0.30 s a 0.3 m/s -> 0.22 s a 1.0 m/s, para alargar el paso a baja velocidad.
+env:
+  rewards:
+    swing_time_target:
+      weight: 1.0

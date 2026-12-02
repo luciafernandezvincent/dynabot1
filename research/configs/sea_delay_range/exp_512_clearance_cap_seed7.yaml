@@ -1,0 +1,15 @@
+# base baseline_sea. Receta exactamente igual a exp_509 y a champion_sea (stand_still -5.0, swing_time_target 1.5 con objetivo 0.25 -> 0.20 s, foot_clearance 1.0 a 55 mm, std 0.002); correr con --seed 7. Escrito despues de la corrida, que uso exp_509_clearance_cap.yaml sobre champion_sea.
+env:
+  rewards:
+    stand_still:
+      weight: -5.0
+    swing_time_target:
+      weight: 1.5
+      params:
+        slow_swing_time: 0.25
+        fast_swing_time: 0.20
+    foot_clearance:
+      weight: 1.0
+      params:
+        target_height: 0.055
+        std: 0.002

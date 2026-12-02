@@ -54,15 +54,35 @@ from pathlib import Path
 
 #: Peso de cada termino del score. Suman 1.0.
 WEIGHTS = {
-    "velocity_tracking": 0.30,  # sigue el comando de velocidad (lo mas importante)
-    "foot_clearance": 0.13,  # levanta las patas de verdad (ver nota abajo)
-    "knee_clearance": 0.12,  # no arrastra la rodilla (arm_link), adelante o atras (ver nota abajo)
-    "orientation_stability": 0.13,  # roll/pitch constantes: no cabecea ni se balancea
-    "orientation_smoothness": 0.09,  # sin rotaciones bruscas del cuerpo
-    "movement_smoothness": 0.09,  # aceleraciones articulares bajas (menos desgaste del servo)
-    "impact": 0.09,  # pisadas suaves (protege el hardware real)
-    "gait": 0.05,  # marcha en rango de frecuencia / duty factor razonable
+    "velocity_tracking": 0.234,  # sigue el comando de velocidad (lo mas importante)
+    "standstill": 0.135,  # quieto y sin temblar con comando cero (ver nota abajo)
+    "slow_gait": 0.10,  # a baja velocidad da pasos largos y sigue caminando (ver nota abajo)
+    "foot_clearance": 0.099,  # levanta las patas de verdad (ver nota abajo)
+    "knee_clearance": 0.09,  # no arrastra la rodilla (arm_link), adelante o atras (ver nota abajo)
+    "orientation_stability": 0.099,  # roll/pitch constantes: no cabecea ni se balancea
+    "orientation_smoothness": 0.072,  # sin rotaciones bruscas del cuerpo
+    "movement_smoothness": 0.072,  # aceleraciones articulares bajas (menos desgaste del servo)
+    "impact": 0.063,  # pisadas suaves (protege el hardware real)
+    "gait": 0.036,  # marcha en rango de frecuencia / duty factor razonable
 }
+
+# NOTA sobre slow_gait (agregado 30/10/2026 a pedido del usuario, tanda sea_delay_range): el robot
+# da pasos cortitos, poco naturales. Medido por velocidad en exp_503: 2.7-2.9 Hz a cualquier
+# velocidad, 131 mm de zancada a 0.35 m/s. `gait` no lo ve porque da nota plena de 1.5 a 3.5 Hz y
+# el promedio global de largo de paso lo tapa la velocidad alta. Se mide con |cmd_xy| en 0.25-0.5
+# m/s (speed_bin_slow_* de eval.py) y es el promedio de dos rampas: zancada, para que el paso se
+# alargue, y v real/cmd, para que no se gane parando de caminar. Son rampas y no la forma ref/(ref+x)
+# porque esa satura: duplicar la zancada moveria el score menos que el ruido entre seeds. Los otros
+# pesos se escalaron x0.90.
+
+# NOTA sobre standstill (agregado 29/10/2026 a pedido del usuario, tanda sea_delay_range): con
+# comando cero el robot real temblaba en vez de quedarse quieto. Ninguna metrica lo veia: el
+# seguimiento de velocidad solo mide la velocidad del torso, no el temblor de las patas. Es el
+# promedio de cuatro sub-terminos medidos en los envs con comando cero ya en regimen (eval.py,
+# standstill_*): RMS de velocidad articular (temblor visible), |delta accion| de la politica
+# (temblor mandado al motor), deriva del torso y pisadas por segundo (marcar el paso en el lugar:
+# medido 2.7 Hz por pata con la receta exp_414_more_comand0, igual que caminando). Los otros pesos
+# se escalaron x0.85.
 
 # NOTA sobre knee_clearance (agregado 26/08 a pedido del usuario): yendo hacia atras el robot
 # tiende a plegar la pata y el segmento medio (arm_link) pasa muy cerca del piso, casi "gateando",
@@ -99,6 +119,21 @@ REF_FOOT_CLEARANCE = 0.0229  # despeje pico (percentil 95) en m (mas es mejor)
 # = 0.0579, knee_height_min_forward_m = 0.0609; se usa el peor caso (menor), igual que el criterio
 # de min(...) aplicado mas abajo en _terms_from_results.
 REF_KNEE_CLEARANCE_MIN = 0.0579  # m, knee_height_min_m de baseline_ar yendo para atras (mas es mejor)
+
+# Referencias de quietud: valores de `baseline_sea` (tanda sea_delay_range, 29/10/2026, SEA +
+# rel_standing_envs 0.1 + delay 5..8). Cada sub-termino vale 0.5 en la baseline.
+REF_STANDSTILL_JOINT_VEL_RMS = 0.8917  # rad/s
+REF_STANDSTILL_ACTION_RATE = 0.08381  # |a_t - a_(t-1)| medio
+REF_STANDSTILL_BASE_SPEED = 0.04048  # m/s
+REF_STANDSTILL_FOOTSTEP_RATE = 2.706  # pisadas por pata por segundo
+
+#: Rampa de zancada en el rango lento, m/s 0.25-0.5. Baseline_sea 141 mm. El tope sale de una
+#: estimacion por similitud dinamica para 30 cm de altura de cadera a ~0.36 m/s, no de una medicion.
+SLOW_STEP_LENGTH_ZERO_M = 0.10
+SLOW_STEP_LENGTH_FULL_M = 0.24
+#: Rampa de v real/cmd en el rango lento. Baseline_sea 0.928.
+SLOW_SPEED_RATIO_ZERO = 0.60
+SLOW_SPEED_RATIO_FULL = 0.95
 
 #: Banda objetivo de frecuencia de zancada por pata, en Hz (ni arrastrar las patas ni vibrar).
 STRIDE_BAND_HZ = (1.5, 3.5)
@@ -254,6 +289,39 @@ def _terms_from_results(results: dict) -> tuple[dict[str, float], dict[str, floa
             terms["knee_clearance"] = _higher_is_better(knee_min, REF_KNEE_CLEARANCE_MIN)
     else:
         missing.append("knee_height_min_backward_m/knee_height_min_forward_m")
+
+    # Quietud con comando cero: promedio de temblor articular, temblor de la accion y deriva.
+    standstill_keys = (
+        "standstill_joint_vel_rms_rad_s", "standstill_action_rate_mean", "standstill_base_speed_mps",
+        "standstill_footstep_rate_hz",
+    )
+    if all(results.get(key) is not None for key in standstill_keys):
+        joint_vel_rms, action_rate, base_speed, footstep_rate = (float(results[key]) for key in standstill_keys)
+        raw["standstill_joint_vel_rms_rad_s"] = joint_vel_rms
+        raw["standstill_action_rate"] = action_rate
+        raw["standstill_base_speed_mps"] = base_speed
+        raw["standstill_footstep_rate_hz"] = footstep_rate
+        terms["standstill"] = (
+            _lower_is_better(joint_vel_rms, REF_STANDSTILL_JOINT_VEL_RMS)
+            + _lower_is_better(action_rate, REF_STANDSTILL_ACTION_RATE)
+            + _lower_is_better(base_speed, REF_STANDSTILL_BASE_SPEED)
+            + _lower_is_better(footstep_rate, REF_STANDSTILL_FOOTSTEP_RATE)
+        ) / 4.0
+    else:
+        missing.append("standstill_*")
+
+    # Marcha lenta: largo de zancada y si sigue caminando con comando bajo (ver nota de slow_gait).
+    if "speed_bin_slow_step_length_m" in results and "speed_bin_slow_speed_ratio" in results:
+        slow_step = float(results["speed_bin_slow_step_length_m"])
+        slow_ratio = float(results["speed_bin_slow_speed_ratio"])
+        raw["slow_step_length_m"] = slow_step
+        raw["slow_speed_ratio"] = slow_ratio
+        terms["slow_gait"] = (
+            _ramp(slow_step, SLOW_STEP_LENGTH_ZERO_M, SLOW_STEP_LENGTH_FULL_M)
+            + _ramp(slow_ratio, SLOW_SPEED_RATIO_ZERO, SLOW_SPEED_RATIO_FULL)
+        ) / 2.0
+    else:
+        missing.append("speed_bin_slow_*")
 
     # Marcha: frecuencia de zancada y duty factor dentro de bandas razonables.
     # Ojo: los results.json anteriores a la version actual de eval.py traen 'movement_frequency_hz',

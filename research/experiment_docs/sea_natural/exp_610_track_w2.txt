@@ -1,0 +1,9 @@
+exp_610_track_w2 — base exp_605_track_std_04
+CAMBIO: track_lin_vel_xy_exp peso 1.5 -> 2.0 (std 0.4 se mantiene).
+POR QUE: exp_604, exp_607 y exp_609 abandonaron los comandos altos (zancada rapida 171-298 mm contra 415 de exp_605), y exp_609 mostro que no depende de cuanto se cambie: la base
+esta en un borde. Antes de seguir reduciendo el rebote hace falta una base robusta. exp_511 subio este peso sin efecto en sea_delay_range, pero con std 0.5 y sin este colapso, asi que el resultado no se traslada.
+SE VIGILA: tracking >= 0.89 y zancada rapida >= 415 mm, conservando despeje 70 mm.
+
+RESULTADO: score 0.6157, peor que exp_605 (0.6348). Lo rapido queda firme (tracking 0.894, 1.87 Hz) e impacto baja a 114.5 N, pero se pierde el pedido: despeje 70.6 -> 59.6 mm, zancada lenta 222 -> 186 mm,
+rodilla atras 38.4 mm, caidas 0.004, y aparece temblor quieto (qd rms 0.156). No se adopta. Cuarta medicion de que mas cadencia baja el impacto.
+LECTURA: subir el tracking le gana a foot_clearance por peso relativo. Hay que estabilizar lo rapido con algo que no compita con la altura de la pata.

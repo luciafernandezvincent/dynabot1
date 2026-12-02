@@ -1,0 +1,12 @@
+exp_619_clearance_60_seed7 — receta exp_618 con seed 7
+CAMBIO: foot_clearance target_height 0.07 -> 0.06 (peso 1.0 y std 0.005 iguales).
+POR QUE: la debilidad de exp_602 que aparece con las dos seeds es la marcha lenta: v real/cmd 0.849 (seed 42) y 0.693 (exp_617, seed 7, cadencia 1.26 Hz). Una pata que sube mas tarda mas en
+el aire, y a baja velocidad eso baja la cadencia mas de lo que el paso se alarga. exp_617 subio a 78.6 mm, mas que el objetivo. Las alternativas para la marcha lenta ya fallaron: std 0.4 colapsa
+(exp_604/609/615), swing_time_target con std 0.5 no la mejoro (exp_616), lin_vel_z la empeora (exp_606/612). 60 mm sigue 15 mm sobre la baseline (45 mm).
+SE VIGILA: v real/cmd lenta y cadencia lenta suben, despeje >= 55 mm, rebote no sube. exp_619 repite con seed 7 para comparar promedio con exp_602 (0.626).
+CAMBIO ADICIONAL: seed 42 -> 7, para comparar contra exp_617 (exp_602 con seed 7).
+
+RESULTADO: score 0.6185 (exp_617, misma seed con 70 mm: 0.6179). Mas parejo: tracking 0.901, cadencia 1.64 Hz igual que seed 42, sin la caida a 1.26 Hz de exp_617.
+Pero v real/cmd lenta sigue en 0.793, despeje 58.4 mm, rebote 3.22/2.62.
+PROMEDIO 2 seeds: objetivo 60 mm = 0.614, objetivo 70 mm (exp_602/617) = 0.626. La hipotesis no se cumple: bajar la pata da cadencia mas estable entre seeds pero no mejora la marcha
+lenta y empeora el pedido (menos altura, mas rebote). Se mantiene 70 mm.

@@ -1,0 +1,5 @@
+# base baseline_sea. stand_still -0.25 -> -2.0 (x8): en exp_501 el termino aportaba solo -0.005/episodio.
+env:
+  rewards:
+    stand_still:
+      weight: -2.0

@@ -1,0 +1,3 @@
+exp_511_track_2 — base: champion_sea + delta de exp_509
+RESULTADO: score 0.6026, no mejora. track_lin_vel_xy_exp 2.0: tracking 0.866, igual que exp_509 (0.868). El peso
+del tracking no es lo que limita el seguimiento de esta marcha.

@@ -1,0 +1,6 @@
+exp_625_clearance_std01 — base champion_natural (exp_602), seed 42
+CAMBIO: foot_clearance std 0.005 -> 0.01.
+POR QUE: exigencia de altura menos rigida para que no frene la marcha lenta.
+RESULTADO: 0.6295, casi igual a exp_602 (0.6341). Lento v 0.86, despeje 66.2 mm, pero impacto 123.5 N (peor).
+Referencia: exp_602 seed42 0.6341 (lento v 0.85, impacto 115.5) / exp_617 seed7 0.6179 (lento v 0.69, impacto 132.8), media 0.626.
+DECISION: no adopta solo con esta seed; ver exp_626.

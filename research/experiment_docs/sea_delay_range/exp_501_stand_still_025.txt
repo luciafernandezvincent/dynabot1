@@ -1,0 +1,30 @@
+exp_501_stand_still_025 — base: baseline_sea
+=============================================
+
+CAMBIO
+stand_still.weight 0 -> -0.25 (unico cambio).
+
+POR QUE
+baseline_sea marca el paso en el lugar con comando cero (standstill_footstep_rate 2.71 Hz, igual que
+caminando; qd RMS 0.89 rad/s). Ningun termino castigaba moverse con comando cero: gait y feet_air_time se
+apagan, los de tracking solo miran el torso. stand_still es la palanca directa y nunca se habia activado
+en ningun experimento. -0.25 es el valor que el usuario habia propuesto en exp_414_stand_still.
+
+RESULTADO: score 0.5552 (+0.0021 vs baseline_sea), standstill 0.481 (PEOR que 0.500)
+  footstep_rate 2.71 -> 2.81 Hz   (sigue marcando el paso, un poco mas)
+  qd RMS        0.892 -> 0.848    (-5%, apenas)
+  action_rate   0.0838 -> 0.0836  (igual)
+  deriva        40 -> 56 mm/s     (peor)
+La marcha practicamente no cambio (tracking 0.916, impacto 99 N, rodilla adelante 57 -> 79 mm). La mejora
+del score viene de la marcha (rodilla adelante, impacto, cero caidas), no de la quietud.
+
+POR QUE NO FUNCIONO
+El termino es demasiado debil. En el log de entrenamiento Episode_Reward/stand_still = -0.005 por
+episodio, contra gait +2.95, track_lin_vel +1.32 y action_rate -0.46: es ~600x mas chico que gait.
+Dos razones: (1) solo el 10% de los envs tiene comando cero, y (2) la funcion escala la parte articular
+por joint_vel_scale 0.01 asumiendo sum(qd^2) ~100-1000 marchando, pero a comando cero el robot "tiembla"
+con qd RMS 0.85 -> sum(qd^2) ~ 9, asi que el termino articular vale ~0.09 y el gradiente es casi nulo.
+
+SIGUIENTE
+exp_502: mismo termino con peso x8 (-2.0). Si sigue debil, la otra palanca es joint_vel_scale (que la
+parte articular, la que mide el temblor, pese mas).

@@ -1,0 +1,14 @@
+# base champion_natural + receta exp_645 (foot_landing_vel -3 + swing_time_target 0.5). foot_impact -0.01 sobre 100 N: castigar tambien los golpes fuertes que quedan (max ~700 N).
+env:
+  rewards:
+    foot_landing_vel:
+      weight: -3.0
+    swing_time_target:
+      weight: 0.5
+      params:
+        slow_swing_time: 0.27
+        fast_swing_time: 0.21
+    foot_impact:
+      weight: -0.01
+      params:
+        threshold: 100.0

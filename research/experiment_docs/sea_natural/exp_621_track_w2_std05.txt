@@ -1,0 +1,6 @@
+exp_621_track_w2_std05 — base champion_natural (exp_602), seed 42
+CAMBIO: track_lin_vel_xy_exp peso 1.5 -> 2.0, std queda en 0.5.
+POR QUE: marcha lenta floja del campeon (v real/cmd 0.69-0.85); mas peso al tracking sin el borde de std<0.5 que colapso con otras seeds.
+RESULTADO: 0.6070. Lento v 0.87 (mejor) y cadencia 1.94 Hz, pero el despeje cae a 57.7 mm y hay caidas 0.003. El tracking le gana a la altura de pata.
+Referencia: exp_602 seed42 0.6341 (lento v 0.85, impacto 115.5) / exp_617 seed7 0.6179 (lento v 0.69, impacto 132.8), media 0.626.
+DECISION: no adopta (media 2 seeds 0.607).

@@ -1,0 +1,8 @@
+exp_620_602_seed123 — receta de exp_602 (campeon), seed 123
+CAMBIO: ninguno; tercera seed (42 = exp_602 0.6341, 7 = exp_617 0.6179).
+POR QUE: ultimo experimento del presupuesto. En esta tanda el ruido de seed llego a 0.09 de score (baseline 0.6376 vs exp_614 0.5534; exp_611 0.6415 vs exp_615 0.5538), asi que un
+cambio nuevo probado con una sola seed no se podria adoptar. Es mas util una tercera seed del campeon: confirma que no colapsa y estima su variabilidad real, sobre todo en la marcha lenta
+(v real/cmd 0.849 vs 0.693), que es su punto flojo.
+
+RESULTADO: score 0.6153. Sin colapso: tracking 0.882, cadencia 1.66 Hz, despeje 69.4 mm, paso 320 mm, quieto 0.01 Hz. v real/cmd lenta 0.803, impacto 123.9 N, rebote 3.47/2.42.
+RECETA exp_602 EN 3 SEEDS: score 0.6341 / 0.6179 / 0.6153 (media 0.622). Despeje 69-79 mm las tres, quieta las tres, ningun colapso. Queda como campeon de sea_natural.

@@ -1,0 +1,30 @@
+# Baseline de la tanda sea_delay_range (29/10/2026) = receta exp_414_more_comand0:
+# champion_v3 de delay_range + ang_vel_xy_l2 -0.2 (delta de exp_414), con actuador SEA, obs de
+# motor y rel_standing_envs 0.1 (esos tres viven en el codigo, no en este YAML). stand_still queda
+# en 0 (default del codigo): la baseline aprende a quedarse quieta solo por practicar mas comando cero.
+# Los campos max_iterations / seed / experiment_name los fija run_experiment.py.
+env:
+  rewards:
+    joint_deviation:
+      weight: -0.2
+    gait:
+      weight: 3.5
+    feet_air_time:
+      weight: 4.0
+    action_rate_l2:
+      weight: -0.3
+    joint_deviation_shoulder:
+      weight: -0.5
+    knee_clearance:
+      weight: 0.5
+      params:
+        min_height: 0.1
+    ang_vel_xy_l2:
+      weight: -0.2
+agent:
+  algorithm:
+    num_learning_epochs: 8
+  actor:
+    hidden_dims: [512, 256, 128]
+  critic:
+    hidden_dims: [512, 256, 128]

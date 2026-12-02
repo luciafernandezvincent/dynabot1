@@ -1,0 +1,9 @@
+exp_613_knee_1 — base exp_611_swing_guard
+CAMBIO: knee_clearance 0.5 -> 1.0 (min_height 0.1 igual).
+POR QUE: en exp_611 la rodilla es el termino mas bajo (norm 0.386): 36.4 mm minimo yendo para atras, contra 53.0 de la baseline. La pata alta y larga parece plegar mas la rodilla.
+Dos intentos anti-salto (exp_606, exp_612) dejaron claro que lin_vel_z cuesta la marcha lenta, asi que se pasa al siguiente termino flojo. knee_clearance esta en 0.5 desde champion_v3 y
+no se movio en ninguna tanda SEA.
+SE VIGILA: rodilla min > 45 mm conservando zancada lenta (241 mm) y despeje (68 mm).
+
+RESULTADO: score 0.6150, peor que exp_611 (0.6415). La rodilla mejora (atras 36.4 -> 48.1 mm, adelante 44.0 -> 61.9 mm) pero a costo alto: tracking 0.869 -> 0.842, v real/cmd lenta 0.917 -> 0.822,
+zancada lenta 241 -> 213 mm, impacto 126.6 -> 133.9 N, estabilidad 0.9958 -> 0.9927. No se adopta.

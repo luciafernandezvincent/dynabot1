@@ -113,6 +113,115 @@ def foot_tip_pos_w(asset, body_ids) -> torch.Tensor:
     return pos + math_utils.quat_apply(quat, offset)
 
 
+def foot_landing_velocity_penalty(
+    env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg, height_window: float
+) -> torch.Tensor:
+    """Penaliza que la punta del pie llegue RAPIDO al piso (velocidad vertical de bajada al cuadrado).
+
+    Pedido del usuario (03/11/2026): bajar el impacto de las pisadas. ``foot_impact_penalty`` mira la
+    fuerza en un solo instante (el primer contacto), asi que la senal es rala y se esquiva pisando
+    menos veces (exp_627/628: cadencia 1.36-1.49 Hz, impacto apenas -3 N). Este termino ataca la
+    causa: el golpe es proporcional a la velocidad con que el pie llega al suelo. Da senal en todos
+    los pasos de control del final de la bajada, y no depende de cuantas pisadas haya.
+
+    Forma: sum_pies gate * clamp(-v_z, min=0)^2, con gate = clamp(1 - h / height_window, 0, 1) donde
+    h es la altura de la punta del pie sobre el piso (terreno plano, z=0). Solo cuenta la bajada
+    (v_z < 0) y crece linealmente al acercarse al piso, asi que levantar alto (foot_clearance 70 mm)
+    no cuesta nada: lo que cuesta es caer rapido en los ultimos centimetros.
+
+    La velocidad es la de la PUNTA del pie (origen del link + w x r), no la del origen de hand_link,
+    que es la rodilla (ver fix 21/09/2026 en ``foot_tip_pos_w``).
+
+    Escala: con v_z de llegada ~0.5-1 m/s el termino vale ~0.1-0.5 por pie en los 1-2 pasos finales
+    de la bajada. Peso negativo del orden de -1 a -5.
+    """
+    asset = env.scene[asset_cfg.name]
+    quat = asset.data.body_quat_w[:, asset_cfg.body_ids]
+    offset = torch.tensor(FOOT_TIP_OFFSET_IN_HAND_FRAME, device=quat.device).expand(*quat.shape[:-1], 3)
+    r = math_utils.quat_apply(quat, offset)
+    tip_z = asset.data.body_link_pos_w[:, asset_cfg.body_ids, 2] + r[..., 2]
+    lin_vel = asset.data.body_link_lin_vel_w[:, asset_cfg.body_ids]
+    ang_vel = asset.data.body_link_ang_vel_w[:, asset_cfg.body_ids]
+    tip_vel_z = lin_vel[..., 2] + torch.cross(ang_vel, r, dim=-1)[..., 2]
+    gate = torch.clamp(1.0 - tip_z / height_window, min=0.0, max=1.0)
+    descent = torch.clamp(-tip_vel_z, min=0.0)
+    return torch.sum(gate * torch.square(descent), dim=1)
+
+
+def forward_command_gate(env: ManagerBasedRLEnv, command_name: str, gate_start: float, gate_full: float) -> torch.Tensor:
+    """Compuerta lineal sobre el comando vx: 0 con vx <= gate_start, 1 con vx >= gate_full.
+
+    Base de los terminos *_forward (pedido del usuario, 01/12/2026): hacia ATRAS la marcha ya esta
+    bien, hacia adelante rebota y golpea con las patas delanteras (research/runs/direction_eval,
+    baseline_sea a ~0.9 m/s: |vz| 0.111 vs 0.075 m/s, pisada delantera 135-143 vs 82-106 N). Los
+    terminos globales equivalentes (exp_606 lin_vel_z_l2, exp_641 foot_landing_vel) tambien castigan
+    las direcciones que ya estaban bien y costaban tracking. Esta compuerta los limita a ir adelante.
+    """
+    vx = env.command_manager.get_command(command_name)[:, 0]
+    return torch.clamp((vx - gate_start) / (gate_full - gate_start), min=0.0, max=1.0)
+
+
+def track_lin_vel_xy_exp_directional(
+    env: ManagerBasedRLEnv,
+    command_name: str,
+    std: float,
+    backward_scale: float,
+    blend: float = 0.1,
+    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+) -> torch.Tensor:
+    """``track_lin_vel_xy_exp`` que paga menos cuando el comando es hacia ATRAS.
+
+    Pedido del usuario (01/12/2026): hacia atras la marcha ya esta bien y hacia adelante no, asi que
+    seguir el comando hacia atras tiene que valer menos, para que el entrenamiento ponga el esfuerzo
+    en ir adelante. NO es lo mismo que recortar el rango de comando (exp_414_more_comand0_less_back):
+    aca el robot sigue practicando atras en todo el rango, solo que esa practica paga menos.
+
+    Misma formula que el termino de Isaac Lab: exp(-|cmd_xy - v_xy|^2 / std^2), multiplicada por un
+    factor que vale 1 con vx >= 0 y baja linealmente hasta `backward_scale` en vx = -blend (asi no hay
+    salto en vx = 0). Lateral puro y comando cero pagan completo. Reemplaza a track_lin_vel_xy_exp
+    (ponerle peso 0 a ese), con el mismo peso.
+    """
+    asset: Articulation = env.scene[asset_cfg.name]
+    cmd = env.command_manager.get_command(command_name)
+    error = torch.sum(torch.square(cmd[:, :2] - asset.data.root_lin_vel_b[:, :2]), dim=1)
+    backwardness = torch.clamp(-cmd[:, 0] / blend, min=0.0, max=1.0)
+    scale = 1.0 - (1.0 - backward_scale) * backwardness
+    return scale * torch.exp(-error / std**2)
+
+
+def lin_vel_z_l2_forward(
+    env: ManagerBasedRLEnv,
+    command_name: str,
+    gate_start: float = 0.1,
+    gate_full: float = 0.3,
+    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+) -> torch.Tensor:
+    """``lin_vel_z_l2`` (rebote del torso, vz^2 en el marco del cuerpo) solo con comando hacia adelante.
+
+    Se suma al ``lin_vel_z_l2`` global, no lo reemplaza. Peso negativo, del orden del global (-2).
+    """
+    asset: Articulation = env.scene[asset_cfg.name]
+    gate = forward_command_gate(env, command_name, gate_start, gate_full)
+    return gate * torch.square(asset.data.root_lin_vel_b[:, 2])
+
+
+def foot_landing_velocity_penalty_forward(
+    env: ManagerBasedRLEnv,
+    command_name: str,
+    asset_cfg: SceneEntityCfg,
+    height_window: float,
+    gate_start: float = 0.1,
+    gate_full: float = 0.3,
+) -> torch.Tensor:
+    """``foot_landing_velocity_penalty`` solo con comando hacia adelante.
+
+    Con asset_cfg apuntando a las patas delanteras ataca el golpe medido yendo adelante. Peso
+    negativo del orden de -1 a -5, igual que el termino global.
+    """
+    gate = forward_command_gate(env, command_name, gate_start, gate_full)
+    return gate * foot_landing_velocity_penalty(env, asset_cfg, height_window)
+
+
 def foot_clearance_reward(
     env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg, target_height: float, std: float, tanh_mult: float
 ) -> torch.Tensor:
@@ -158,6 +267,42 @@ def knee_clearance_reward(
     knee_velocity_tanh = torch.tanh(tanh_mult * torch.norm(asset.data.body_lin_vel_w[:, asset_cfg.body_ids, :2], dim=2))
     reward = violation_sq * knee_velocity_tanh
     return torch.exp(-torch.sum(reward, dim=1) / std)
+
+
+def foot_lateral_offset(asset, foot_ids, hip_ids) -> torch.Tensor:
+    """Cuanto esta cada pie hacia AFUERA de su cadera, en metros, en el marco yaw del torso.
+
+    Referencia = origen de ``*_shoulder_link`` (pivote de base_to_*_shoulder, fijo al torso en
+    y = +-0.0985 m segun el USD). Positivo = pie por fuera de la linea de la cadera, negativo = por
+    dentro (patas que se juntan hacia el centro). Se usa el marco yaw (no el del torso completo) para
+    que un rolido del cuerpo no cuente como pie metido. (num_envs, num_feet).
+    """
+    foot = foot_tip_pos_w(asset, foot_ids)
+    hip = asset.data.body_pos_w[:, hip_ids]
+    yaw_q = math_utils.yaw_quat(asset.data.root_quat_w).unsqueeze(1).expand(-1, foot.shape[1], -1)
+    foot_y = math_utils.quat_apply_inverse(yaw_q, foot - asset.data.root_pos_w.unsqueeze(1))[..., 1]
+    hip_y = math_utils.quat_apply_inverse(yaw_q, hip - asset.data.root_pos_w.unsqueeze(1))[..., 1]
+    return (foot_y - hip_y) * torch.sign(hip_y)
+
+
+def stance_width_penalty(
+    env: ManagerBasedRLEnv, foot_cfg: SceneEntityCfg, hip_cfg: SceneEntityCfg, min_offset: float
+) -> torch.Tensor:
+    """Penaliza los pies que se meten hacia el centro (apoyo angosto / patas que se juntan).
+
+    Pedido del usuario (03/11/2026, tanda sea_natural): en los videos el robot junta las patas.
+    Ningun termino lo cubria: ``joint_deviation_shoulder`` ancla el angulo de base_to_*_shoulder,
+    pero el pie puede igual meterse hacia adentro con el resto de la cadena o con rolido.
+
+    Unilateral y lineal: cobra ``sum(max(0, min_offset - offset))`` en metros, con ``offset`` de
+    :func:`foot_lateral_offset`. Abrir las patas no se castiga; meterlas mas alla de ``min_offset``
+    si. Lineal (no cuadratico) para que 1-3 cm de error den una senal legible con pesos de orden 10.
+    Calibrar ``min_offset`` con ``stance_lateral_offset_*`` de eval.py (valor de la pose normal
+    menos 1-2 cm de tolerancia). foot_cfg y hip_cfg deben listar las patas en el mismo orden.
+    """
+    asset = env.scene[foot_cfg.name]
+    offset = foot_lateral_offset(asset, foot_cfg.body_ids, hip_cfg.body_ids)
+    return torch.sum(torch.clamp(min_offset - offset, min=0.0), dim=1)
 
 
 def feet_air_time_positive_biped(
@@ -216,6 +361,35 @@ def stance_time_reward(
     contact_time = contact_sensor.data.current_contact_time[:, sensor_cfg.body_ids]
     error = torch.square(contact_time - target_contact_time)
     return torch.exp(-torch.sum(error, dim=1) / std)
+
+
+def swing_time_target_reward(
+    env: ManagerBasedRLEnv,
+    command_name: str,
+    sensor_cfg: SceneEntityCfg,
+    slow_speed: float,
+    slow_swing_time: float,
+    fast_speed: float,
+    fast_swing_time: float,
+    std: float,
+    min_command: float,
+) -> torch.Tensor:
+    """Recompensa que la duracion del swing siga un objetivo que depende de la velocidad pedida.
+
+    Pedido del usuario (30/10/2026): pasos muy cortitos, poco naturales. Medido en exp_503: el swing
+    queda en 170-185 ms de 0.35 a 0.93 m/s, asi que a baja velocidad solo se acorta el paso. El
+    objetivo interpola entre (slow_speed, slow_swing_time) y (fast_speed, fast_swing_time), recortado
+    a esos extremos. Se evalua sobre el ultimo swing de cada pata en todos los pasos, y no solo al
+    pisar, para que pisar mas seguido no sume mas reward. Promedio por pata, acotado en (0, 1].
+    """
+    contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
+    last_air_time = contact_sensor.data.last_air_time[:, sensor_cfg.body_ids]
+    command_speed = torch.norm(env.command_manager.get_command(command_name)[:, :2], dim=1)
+    fraction = torch.clamp((command_speed - slow_speed) / (fast_speed - slow_speed), min=0.0, max=1.0)
+    target = slow_swing_time + fraction * (fast_swing_time - slow_swing_time)
+    error = torch.square(last_air_time - target.unsqueeze(1))
+    reward = torch.mean(torch.exp(-error / std**2), dim=1)
+    return reward * (command_speed > min_command)
 
 
 class GaitReward(ManagerTermBase):

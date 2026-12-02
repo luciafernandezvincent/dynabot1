@@ -1,0 +1,3 @@
+exp_510_clearance_cap_2 — base: champion_sea + delta de exp_508
+RESULTADO: score 0.5297, descartado. foot_clearance 2.0 colapsa la marcha: tracking 0.634, v real/cmd lenta 0.43,
+cadencia rapida 0.96 Hz. Las traseras no bajan de 62 mm. Queda 1.0 como techo practico con std 0.002.

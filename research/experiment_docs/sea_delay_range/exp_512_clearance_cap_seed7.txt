@@ -1,0 +1,5 @@
+exp_512_clearance_cap_seed7 — misma receta que exp_509, seed 7
+RESULTADO: score 0.6189 (exp_509: 0.6050). La marcha se repite: lento 1.66 Hz y 214 mm, rapido 1.94 Hz y 428 mm,
+tracking 0.867. Traseras 65-69 mm, delanteras 53-61 mm. Quieto 0.01 pisadas/s (exp_509: 0.45). Impacto 137 N.
+La diferencia de 0.014 entre seeds de una misma receta es mayor que las distancias entre candidatos: exp_505,
+exp_508, exp_509 y exp_512 no se separan por score. Rodilla min 43.4 mm: exp_505/508 dieron 57-58 mm, sin repetir seed.

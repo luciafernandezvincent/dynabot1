@@ -1,0 +1,3 @@
+exp_514_swing_mid_target_seed7 — misma receta que exp_508 (base baseline_sea + stand_still -5.0 + swing_time_target 1.5, 0.25 -> 0.20 s), seed 7
+RESULTADO: score 0.6046 (exp_508: 0.6142). Promedio de las dos seeds 0.6094. Rodilla min 59.2 mm: confirma los 58 mm de exp_508, la mejor rodilla
+de las candidatas. Caidas 0.006/ep. Sin foot_clearance las patas varian entre seeds: traseras 72-75 mm en exp_508, 53 mm aca.

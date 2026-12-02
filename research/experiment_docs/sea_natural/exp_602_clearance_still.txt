@@ -1,0 +1,11 @@
+exp_602_clearance_still — base baseline_natural_5120
+CAMBIO: exp_601 (foot_clearance 1.0, 70 mm, std 0.005) + stand_still -5.0.
+POR QUE: exp_601 subio el despeje a 64.2 mm sin rebote, pero perdio 0.0375 de aporte en standstill porque volvio a
+marcar el paso a 2.36 Hz. La quietud de baseline_natural_5120 no tiene ningun termino que la sostenga. En sea_delay_range,
+exp_503 (stand_still -5.0) llevo las pisadas de 2.71 a 0.00 Hz sin costar tracking (0.915), asi que es la correccion ya probada.
+SE VIGILA: que vuelva la quietud conservando los 64 mm; si v real/cmd lenta (0.771) sigue baja, el problema es foot_clearance.
+
+RESULTADO: score 0.6341, -0.0035 contra baseline_natural_5120: dentro del ruido de seed. En el objetivo gana claro:
+despeje pico 45.4 -> 69.2 mm, rebote accz 3.61/2.68 -> 2.94/2.38, paso global 303 -> 321 mm, lento 183 -> 200 mm, quieto 0.00 Hz.
+Pierde: tracking 0.911 -> 0.880, v real/cmd lenta 0.931 -> 0.849, rodilla adelante 82.6 -> 42.3 mm.
+DECISION: pasa a ser la base de trabajo (champion_natural.yaml) aunque no gane por score, porque es la que cumple el pedido.

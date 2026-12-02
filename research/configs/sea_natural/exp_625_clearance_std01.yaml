@@ -1,0 +1,6 @@
+# base champion_natural (exp_602). foot_clearance std 0.005 -> 0.01: exigencia de altura mas suave, que no frene la marcha lenta.
+env:
+  rewards:
+    foot_clearance:
+      params:
+        std: 0.01

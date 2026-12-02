@@ -1,0 +1,10 @@
+exp_617_602_seed7 — receta de exp_602_clearance_still, seed 7
+CAMBIO: ninguno; seed 42 -> 7.
+POR QUE: exp_615 tiro abajo a exp_611 (colapso con seed 7) y exp_616 mostro que sin la std 0.4 la guia de swing no compensa. exp_602 es la receta mas simple que cumple el pedido
+(despeje 69 mm, rebote 2.94/2.38, quieto 0.00 Hz) y usa la std 0.5 que nunca colapso. Falta saber si se reproduce.
+SE VIGILA: tracking ~0.88, despeje > 60 mm, quieto ~0 Hz, sin colapso rapido.
+
+RESULTADO: score 0.6179 (seed 42 dio 0.6341). Sin colapso: paso global 309 mm, zancada rapida 369 mm, despeje 78.6 mm, rebote 3.01/2.42, quieto 0.00 Hz, rodilla 58/87 mm.
+Punto flojo: marcha lenta, cadencia 1.26 Hz y v real/cmd 0.693 (slow_gait 0.563), tracking 0.812, impacto 132.8 N.
+Promedio de 2 seeds: exp_602 0.626, receta base 0.596 (0.6376/0.5534), exp_611 0.598 (0.6415/0.5538). exp_602 es la receta mas robusta y la que mejor cumple el pedido.
+DECISION: campeon de la tanda = receta exp_602 (champion_natural.yaml vuelve a esa receta).

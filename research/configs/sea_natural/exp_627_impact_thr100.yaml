@@ -1,0 +1,7 @@
+# base champion_natural (exp_602). foot_impact -0.01 sobre el exceso de 100 N: solo castiga la cola de golpes fuertes (media 115-133 N), no el apoyo normal como exp_603 (50 N).
+env:
+  rewards:
+    foot_impact:
+      weight: -0.01
+      params:
+        threshold: 100.0

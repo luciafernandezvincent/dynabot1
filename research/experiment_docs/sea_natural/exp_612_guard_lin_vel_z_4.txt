@@ -1,0 +1,8 @@
+exp_612_guard_lin_vel_z_4 — base exp_611_swing_guard
+CAMBIO: lin_vel_z_l2 -2.0 -> -4.0.
+POR QUE: el pedido de no saltar sigue abierto: exp_611 rebota 3.32/2.51 y pisa a 126.6 N. exp_606 (-4.0 sobre exp_605) fue la mejor palanca anti-salto (2.87/2.12, 118 N),
+pero perdio tracking y paso; exp_609 (-3.0) peor, colapso lo rapido. Ese colapso es lo que exp_611 parece haber cerrado con swing_time_target, asi que se reintenta el peso que funciono.
+SE VIGILA: rebote < 3.0/2.3 e impacto < 120 N sin colapso rapido (zancada rapida > 400 mm), y zancada lenta >= 220 mm.
+
+RESULTADO: score 0.6154, peor que exp_611 (0.6415). Rebote 3.32/2.51 -> 3.01/2.48 e impacto 126.6 -> 122.9 N: poco. Costos: temblor quieto (qd rms 0.052 -> 0.324, 0.11 pisadas/s),
+v real/cmd lenta 0.917 -> 0.854, zancada lenta 241 -> 215 mm. Igual que exp_606: lin_vel_z cuesta marcha lenta en dos bases distintas. Se abandona esta palanca.

@@ -1,0 +1,12 @@
+# base champion_natural (exp_602). foot_landing_vel -3 con ventana 6 cm + swing_time_target 0.5: frenar el pie antes, no solo en los ultimos 3 cm.
+env:
+  rewards:
+    foot_landing_vel:
+      weight: -3.0
+      params:
+        height_window: 0.06
+    swing_time_target:
+      weight: 0.5
+      params:
+        slow_swing_time: 0.27
+        fast_swing_time: 0.21

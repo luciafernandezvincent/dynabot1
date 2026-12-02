@@ -1,0 +1,5 @@
+# base champion_natural (exp_605). lin_vel_z_l2 -2.0 -> -3.0: punto medio entre exp_605 y exp_606.
+env:
+  rewards:
+    lin_vel_z_l2:
+      weight: -3.0

@@ -1,0 +1,10 @@
+exp_506_swing_target_2 — base: champion_sea (exp_503, stand_still -5.0)
+=======================================================================
+
+CAMBIO
+swing_time_target.weight 0 -> 2.0 (x2 de exp_505).
+
+RESULTADO: score 0.6010 (-0.0160 vs exp_505) -> NO MEJORA
+Es la que mas se acerca a la marcha buscada. Rango lento: 1.57 Hz, zancada 221 mm. Rapido: 1.88 Hz, 451 mm.
+Costo contra exp_505: tracking 0.907 -> 0.849, impacto 116 -> 136 N, caidas 0.000 -> 0.007, rodilla min
+56.6 -> 41.7 mm, orient. estable 0.785 -> 0.647 (termino del score). Despeje 73 mm.

@@ -1,0 +1,5 @@
+# base champion_sea (receta de exp_512); correr con --seed 7 para comparar contra exp_512. swing_time_target 1.5 -> 1.0, conserva objetivo 0.25 -> 0.20 s y foot_clearance: con peso 1.0 exp_505 sigue 0.907 contra 0.867 de exp_512. exp_511 mostro que subir el peso del tracking no alcanza.
+env:
+  rewards:
+    swing_time_target:
+      weight: 1.0

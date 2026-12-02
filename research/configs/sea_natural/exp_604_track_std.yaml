@@ -1,0 +1,6 @@
+# base champion_natural (exp_602). track_lin_vel_xy_exp std 0.5 -> 0.3: mas gradiente con error chico a baja velocidad.
+env:
+  rewards:
+    track_lin_vel_xy_exp:
+      params:
+        std: 0.3

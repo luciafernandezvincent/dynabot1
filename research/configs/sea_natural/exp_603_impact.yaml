@@ -1,0 +1,5 @@
+# base champion_natural (exp_602). foot_impact -0.005 (exceso sobre 50 N): bajar 115 N y el rebote.
+env:
+  rewards:
+    foot_impact:
+      weight: -0.005

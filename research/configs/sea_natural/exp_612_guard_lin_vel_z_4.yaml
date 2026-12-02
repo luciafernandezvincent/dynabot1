@@ -1,0 +1,5 @@
+# base champion_natural (exp_611). lin_vel_z_l2 -2.0 -> -4.0: el anti-salto de exp_606, ahora con la cadencia guiada.
+env:
+  rewards:
+    lin_vel_z_l2:
+      weight: -4.0

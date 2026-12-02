@@ -1,0 +1,38 @@
+# Campeon vigente de sea_delay_range: baseline_sea + exp_503 (stand_still -5.0) + exp_509 (swing_time_target 1.5 con objetivo 0.25 -> 0.20 s, foot_clearance 1.0 a 55 mm).
+env:
+  rewards:
+    joint_deviation:
+      weight: -0.2
+    gait:
+      weight: 3.5
+    feet_air_time:
+      weight: 4.0
+    action_rate_l2:
+      weight: -0.3
+    joint_deviation_shoulder:
+      weight: -0.5
+    knee_clearance:
+      weight: 0.5
+      params:
+        min_height: 0.1
+    ang_vel_xy_l2:
+      weight: -0.2
+    stand_still:
+      weight: -5.0
+    swing_time_target:
+      weight: 1.5
+      params:
+        slow_swing_time: 0.25
+        fast_swing_time: 0.20
+    foot_clearance:
+      weight: 1.0
+      params:
+        target_height: 0.055
+        std: 0.002
+agent:
+  algorithm:
+    num_learning_epochs: 8
+  actor:
+    hidden_dims: [512, 256, 128]
+  critic:
+    hidden_dims: [512, 256, 128]

@@ -1,0 +1,5 @@
+# base champion_sea (swing_time_target 1.0). Peso 1.5: punto medio entre exp_505 (estable, paso aun corto) y exp_506 (marcha buscada, pierde tracking).
+env:
+  rewards:
+    swing_time_target:
+      weight: 1.5

@@ -1,0 +1,56 @@
+# Config COMPLETO (no un delta), para pasarselo directo a train_delay.py --experiment_config.
+#
+# Base: logs/rsl_rl/anymal_d_flat/delay_range/move_sea_delayrange_more_comand0 (29/10/2026),
+# entrenado con exp_414_more_comand0.yaml. Los rewards de abajo son los de ese run (verificados
+# contra su params/env.yaml).
+#
+# Pedido del usuario (01/12/2026): ese run camina muy bien para atras y gira bien, pero para
+# adelante camina raro. Cambio unico: bajar el comando hacia atras de -1.0 a -0.5 m/s, asi el
+# robot practica marcha adelante ~67% del tiempo en vez de 50% (y la marcha atras queda mas
+# lenta, que ya la tenia resuelta).
+#
+# OJO: env.commands NO esta en ALLOWED_PREFIXES de research/run_experiment.py, asi que este YAML
+# solo sirve con train_delay.py directo (apply_experiment_config no filtra prefijos).
+# rel_standing_envs va explicito en 0.1 porque el default del codigo paso a 0.15 despues de ese run.
+env:
+  commands:
+    base_velocity:
+      rel_standing_envs: 0.1
+      ranges:
+        lin_vel_x: [-0.5, 1.0]   # antes (-1.0, 1.0)
+  rewards:
+    # --- champion_v3
+    joint_deviation:
+      weight: -0.2
+    gait:
+      weight: 3.5
+    feet_air_time:
+      weight: 4.0
+    action_rate_l2:
+      weight: -0.3
+    joint_deviation_shoulder:
+      weight: -0.5
+    knee_clearance:
+      weight: 0.5
+      params:
+        min_height: 0.1
+    # --- delta de exp_414: menos rolido/cabeceo
+    ang_vel_xy_l2:
+      weight: -0.2
+
+agent:
+  algorithm:
+    num_learning_epochs: 8
+  actor:
+    hidden_dims:
+    - 512
+    - 256
+    - 128
+  critic:
+    hidden_dims:
+    - 512
+    - 256
+    - 128
+  max_iterations: 1500
+  seed: 42
+  experiment_name: anymal_d_flat/delay_range

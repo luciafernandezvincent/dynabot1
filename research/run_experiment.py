@@ -56,7 +56,17 @@ RESEARCH_DIR = REPO_ROOT / "research"
 # un retardo variable en vez de aprender a compensar uno solo. Train, eval y video corren con el
 # MISMO rango (si el eval fuera a delay fijo no estaria midiendo el regimen que se entreno).
 # Tanda nueva con baseline propia: los scores de delay_best (delay fijo 5) no son comparables.
-VARIANT = "delay_range"
+#
+# "sea_delay_range" (29/10/2026): mismo retardo sorteado 5..8 que delay_range, pero con el actuador
+# serie-elastico (SeriesElasticActuator, dynabot.py), la observacion de posicion/velocidad de MOTOR
+# y rel_standing_envs 0.1 (antes 0.02) para que practique quedarse quieto con comando cero. El juez
+# suma las metricas standstill_* (eval.py) y el termino `standstill` (score.py). Baseline propia:
+# baseline_sea = receta exp_414_more_comand0.
+# "sea_natural" (02/11/2026): mismo regimen SEA + delay 5..8 que sea_delay_range, pero con
+# rel_standing_envs 0.15 (antes 0.1) y objetivo de marcha natural: levantar mas las patas sin rebotar,
+# pasos largos y suaves. Baseline propia: checkpoints que el usuario entreno a mano con la receta
+# exp_414_more_comand0, evaluados con --eval-only (mismo juez que sea_delay_range).
+VARIANT = "sea_natural"
 
 RESULTS_JSONL = RESEARCH_DIR / "runs" / VARIANT / "results.jsonl"
 RESULTS_MD = RESEARCH_DIR / "runs" / VARIANT / "RESULTS.md"
@@ -70,7 +80,7 @@ TASK = "Dyna1-Flat-v0"
 EXPERIMENT_NAME = f"anymal_d_flat/{VARIANT}" if VARIANT else "anymal_d_flat"
 # carpeta bajo logs/rsl_rl (viene del PPORunnerCfg; el runner la fuerza en el YAML resuelto)
 TRAIN_ITERATIONS = 1500
-TRAIN_NUM_ENVS = 4096
+TRAIN_NUM_ENVS = 5120  # sea_natural: 5120 porque la baseline elegida se entreno con 5120 envs (antes 4096)
 SEED = 42
 EVAL_NUM_ENVS = 1000
 EVAL_NUM_STEPS = 1000
@@ -342,20 +352,26 @@ def write_results_table() -> None:
         f"eval {EVAL_NUM_ENVS} envs x {EVAL_NUM_STEPS} pasos.",
         "",
         "| # | experimento | score | rodilla atras mm | rodilla adel mm | despeje mm | vel_track | ori_estab | ori_suav | "
-        "mov_suav | impacto N | caidas/ep | zancada Hz | duty | notas |",
+        "mov_suav | impacto N | caidas/ep | zancada Hz | duty | quieto qd rms | quieto da | quieto deriva mm/s | quieto pisadas Hz | "
+        "lento Hz | lento zancada mm | lento v real/cmd | notas |",
         "|---|-------------|-------|------------------|-----------------|------------|-----------|-----------|----------|"
-        "----------|-----------|-----------|------------|------|-------|",
+        "----------|-----------|-----------|------------|------|---------------|-----------|--------------------|-------------------|"
+        "----------|------------------|------------------|-------|",
     ]
     for rank, r in enumerate(done, start=1):
         m = r.get("metrics", {})
         stride = m.get("stride_frequency_hz_mean", m.get("movement_frequency_hz"))
         flag = "" if r.get("valid", True) else " ⚠"
+        def _fmt(value, fmt, scale=1.0):
+            return fmt.format(value * scale) if isinstance(value, (int, float)) else "-"
+
         def _mm(value):
             return f"{value * 1000:.1f}" if isinstance(value, (int, float)) else "-"
 
         lines.append(
             "| {rank} | {name} | {score:.4f}{flag} | {knee_back} | {knee_fwd} | {clearance} | {vel:.3f} | {stab:.3f} | "
-            "{smooth:.3f} | {mov:.3f} | {impact:.1f} | {falls:.3f} | {stride} | {duty} | {notes} |".format(
+            "{smooth:.3f} | {mov:.3f} | {impact:.1f} | {falls:.3f} | {stride} | {duty} | {still_qd} | {still_da} | "
+            "{still_v} | {still_hz} | {slow_hz} | {slow_step} | {slow_ratio} | {notes} |".format(
                 rank=rank,
                 name=r["name"],
                 score=r["score"],
@@ -372,6 +388,13 @@ def write_results_table() -> None:
                 falls=m.get("fall_rate_per_episode", float("nan")),
                 stride=f"{stride:.2f}" if stride is not None else "-",
                 duty=f"{m['duty_factor_mean']:.2f}" if m.get("duty_factor_mean") is not None else "-",
+                still_qd=_fmt(m.get("standstill_joint_vel_rms_rad_s"), "{:.3f}"),
+                still_da=_fmt(m.get("standstill_action_rate_mean"), "{:.4f}"),
+                still_v=_fmt(m.get("standstill_base_speed_mps"), "{:.1f}", 1000.0),
+                still_hz=_fmt(m.get("standstill_footstep_rate_hz"), "{:.2f}"),
+                slow_hz=_fmt(m.get("speed_bin_slow_stride_hz"), "{:.2f}"),
+                slow_step=_fmt(m.get("speed_bin_slow_step_length_m"), "{:.0f}", 1000.0),
+                slow_ratio=_fmt(m.get("speed_bin_slow_speed_ratio"), "{:.2f}"),
                 notes=(r.get("notes") or "").replace("|", "/"),
             )
         )

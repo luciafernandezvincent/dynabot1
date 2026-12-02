@@ -1,0 +1,3 @@
+baseline_natural_4096 — candidata a baseline descartada (02/11/2026)
+Receta exp_414_more_comand0 con rel_standing_envs 0.15 y 4096 envs, entrenada a mano y reanudada en la it
+1350. Score 0.5569: marca el paso en el lugar (2.49 pisadas/s) con comando cero. Ver baseline_natural_5120.

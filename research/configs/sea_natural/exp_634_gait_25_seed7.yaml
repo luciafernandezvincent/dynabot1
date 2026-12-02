@@ -1,0 +1,5 @@
+# base champion_natural (exp_602). gait 3.5 -> 2.5: menos presion de sincronia diagonal, que con comando chico puede frenar la marcha.
+env:
+  rewards:
+    gait:
+      weight: 2.5

@@ -1,0 +1,8 @@
+exp_609_lin_vel_z_3 — base exp_605_track_std_04
+CAMBIO: lin_vel_z_l2 -2.0 -> -3.0.
+POR QUE: exp_606 (-4.0) es la unica palanca que bajo rebote e impacto sin frenar la marcha entera (2.87/2.12 y 118 N), pero costo tracking (0.890 -> 0.858) y paso (345 -> 307 mm).
+exp_607 y exp_608 descartaron feet_air_time como alternativa. Se busca retener parte de la mejora con menos costo.
+SE VIGILA: tracking >= 0.875, rebote < 3.0/2.5, paso >= 330 mm.
+
+RESULTADO: score 0.6293, no mejora a exp_605 (0.6348). Rebote 2.59/2.25 e impacto 121.6 N mejoran, pero tracking cae a 0.787 y zancada rapida a 273 mm: PEOR que -4.0 (0.858, 363 mm).
+LECTURA: no es monotono. Con std 0.4 la marcha rapida esta en un borde: exp_604, exp_607 y exp_609 la abandonaron y no por el tamano del cambio. Bajar ese riesgo va primero.

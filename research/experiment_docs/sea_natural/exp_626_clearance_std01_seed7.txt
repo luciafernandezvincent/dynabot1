@@ -1,0 +1,4 @@
+exp_626_clearance_std01_seed7 — receta exp_625, seed 7
+RESULTADO: 0.6101. Con seed 7 arregla la marcha lenta (v 0.81 vs 0.69, tracking 0.901 vs 0.812) y no colapsa, pero impacto 125.1 N y despeje 66.8 mm; score menor que exp_617.
+Referencia: exp_602 seed42 0.6341 (lento v 0.85, impacto 115.5) / exp_617 seed7 0.6179 (lento v 0.69, impacto 132.8), media 0.626.
+DECISION: no adopta (media 0.620 < 0.626), aunque es la variante mas pareja entre seeds en marcha lenta.

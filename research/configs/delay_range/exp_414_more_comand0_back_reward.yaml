@@ -1,0 +1,75 @@
+# Config COMPLETO (no un delta), para pasarselo directo a train_delay.py --experiment_config.
+# La seed NO va aca (train_delay.py aplica el YAML despues del CLI y la pisaria): pasar --seed.
+#
+# Base: exp_414_more_comand0 (run move_sea_delayrange_more_comand0 = baseline_sea), mismos rewards.
+#
+# Pedido del usuario (01/12/2026): hacia atras camina bien, hacia adelante raro -> bajar la
+# RECOMPENSA de caminar hacia atras (no el rango de comando: eso era exp_414_more_comand0_less_back,
+# una interpretacion equivocada del pedido). Medido con scripts/rsl_rl/eval_direction.py, a ~0.9 m/s
+# la base hacia adelante vs atras: cadencia 2.92 vs 2.30 Hz, paso 0.30 vs 0.36 m, rebote |vz| 0.111
+# vs 0.075 m/s, pisada de las delanteras 135-143 vs 82-106 N.
+#
+# Cambios:
+#  1. track_lin_vel_xy_exp -> track_lin_vel_xy_exp_directional, mismo peso 1.5 y std 0.5, pero con
+#     comando hacia atras paga 0.6 (transicion lineal entre vx = 0 y vx = -0.1).
+#  2. lin_vel_z_forward -2.0: rebote, solo yendo adelante (se suma al lin_vel_z_l2 global -2).
+#  3. foot_landing_vel_forward -3.0: velocidad de llegada al piso de las patas DELANTERAS, solo
+#     yendo adelante. -3 es el peso de la receta global exp_645.
+# Rango de comando igual que la base: lin_vel_x (-1, 1), rel_standing_envs 0.1 (explicito porque el
+# default del codigo paso a 0.15 despues de ese run).
+#
+# OJO: env.commands NO esta en ALLOWED_PREFIXES de research/run_experiment.py: usar train_delay.py.
+env:
+  commands:
+    base_velocity:
+      rel_standing_envs: 0.1
+      ranges:
+        lin_vel_x: [-1.0, 1.0]
+  rewards:
+    # --- champion_v3
+    joint_deviation:
+      weight: -0.2
+    gait:
+      weight: 3.5
+    feet_air_time:
+      weight: 4.0
+    action_rate_l2:
+      weight: -0.3
+    joint_deviation_shoulder:
+      weight: -0.5
+    knee_clearance:
+      weight: 0.5
+      params:
+        min_height: 0.1
+    # --- delta de exp_414: menos rolido/cabeceo
+    ang_vel_xy_l2:
+      weight: -0.2
+    # --- nuevo: tracking que paga menos hacia atras (reemplaza a track_lin_vel_xy_exp)
+    track_lin_vel_xy_exp:
+      weight: 0.0
+    track_lin_vel_xy_exp_directional:
+      weight: 1.5
+      params:
+        std: 0.5
+        backward_scale: 0.6
+    # --- nuevo: solo hacia adelante
+    lin_vel_z_forward:
+      weight: -2.0
+    foot_landing_vel_forward:
+      weight: -3.0
+
+agent:
+  algorithm:
+    num_learning_epochs: 8
+  actor:
+    hidden_dims:
+    - 512
+    - 256
+    - 128
+  critic:
+    hidden_dims:
+    - 512
+    - 256
+    - 128
+  max_iterations: 1500
+  experiment_name: anymal_d_flat/delay_range

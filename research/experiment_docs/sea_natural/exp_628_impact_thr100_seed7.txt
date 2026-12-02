@@ -1,0 +1,4 @@
+exp_628_impact_thr100_seed7 — receta exp_627, seed 7
+RESULTADO: 0.6108. Impacto 116.6 N (vs 132.8 de exp_617, baja 16 N), despeje 79 mm, pero lento v 0.74 y quieto 0.06 Hz.
+Referencia: exp_602 seed42 0.6341 (lento v 0.85, impacto 115.5) / exp_617 seed7 0.6179 (lento v 0.69, impacto 132.8), media 0.626.
+DECISION: no adopta (media 0.610). Baja el impacto con seed 7 pero cuesta marcha lenta: el robot evita golpear pisando menos.

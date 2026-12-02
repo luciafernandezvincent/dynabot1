@@ -1,0 +1,13 @@
+# base champion_sea + delta de exp_508. foot_clearance 1.0 con objetivo 55 mm y std 0.002: las traseras suben 72-75 mm. Con std 0.05 el termino casi no castiga 40 mm de exceso.
+env:
+  rewards:
+    swing_time_target:
+      weight: 1.5
+      params:
+        slow_swing_time: 0.25
+        fast_swing_time: 0.20
+    foot_clearance:
+      weight: 1.0
+      params:
+        target_height: 0.055
+        std: 0.002

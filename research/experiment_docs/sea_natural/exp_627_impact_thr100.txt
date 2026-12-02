@@ -1,0 +1,6 @@
+exp_627_impact_thr100 — base champion_natural (exp_602), seed 42
+CAMBIO: foot_impact -0.01 sobre el exceso de 100 N.
+POR QUE: castigar solo la cola de golpes fuertes (exp_603 con 50 N subio el impacto).
+RESULTADO: 0.6096. Impacto 112.5 N (apenas -3 N), pero cadencia baja 1.49 Hz y lento v 0.74.
+Referencia: exp_602 seed42 0.6341 (lento v 0.85, impacto 115.5) / exp_617 seed7 0.6179 (lento v 0.69, impacto 132.8), media 0.626.
+DECISION: no adopta.

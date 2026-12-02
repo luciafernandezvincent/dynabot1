@@ -1,0 +1,5 @@
+# base champion_natural (exp_602). action_rate_l2 -0.3 -> -0.2: mas agilidad para seguir el comando (velocity_tracking norm 0.475, el termino mas flojo).
+env:
+  rewards:
+    action_rate_l2:
+      weight: -0.2
