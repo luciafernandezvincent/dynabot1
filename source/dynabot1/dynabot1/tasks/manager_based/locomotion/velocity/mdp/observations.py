@@ -20,6 +20,9 @@ def _motor_state(asset: Articulation, pick_velocity: bool) -> torch.Tensor:
     Las juntas accionadas por un :class:`SeriesElasticActuator` reportan el estado del rotor; el
     resto cae al estado de la junta, que es lo correcto cuando esa junta no modela elasticidad
     (ahi motor y eslabon coinciden por definicion).
+
+    El angulo incluye el error de calibracion del encoder (``encoder_offset``), igual que la
+    lectura del encoder en el robot real. La velocidad no: un error fijo en el cero no la cambia.
     """
     source = asset.data.joint_vel if pick_velocity else asset.data.joint_pos
     out = source.clone()
@@ -30,7 +33,11 @@ def _motor_state(asset: Articulation, pick_velocity: bool) -> torch.Tensor:
             # donde el rotor se re-sincroniza con la junta: hasta entonces motor_pos/motor_vel son
             # los del episodio anterior. En esos entornos el motor coincide con la junta.
             synced = actuator._initialized.unsqueeze(-1)
-            out[:, actuator.joint_indices] = torch.where(synced, value, out[:, actuator.joint_indices])
+            joint_value = torch.where(synced, value, out[:, actuator.joint_indices])
+            if not pick_velocity:
+                # el encoder lee motor + error de calibracion, en los dos casos
+                joint_value = joint_value + actuator.encoder_offset
+            out[:, actuator.joint_indices] = joint_value
     return out
 
 

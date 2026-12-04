@@ -231,6 +231,17 @@ class EventCfg:
         },
     )
 
+    # Error de calibracion del cero de cada encoder (rad), sorteado por motor en cada reset: fijo
+    # durante el episodio, distinto en el siguiente. Afecta a la vez lo que lee la politica y a donde
+    # lleva el servo al motor (ver mdp.randomize_encoder_offset). APAGADO por defecto para no cambiar
+    # eval.py ni los entrenamientos existentes; para entrenar con el, en el YAML del experimento:
+    #   env.events.encoder_offset.params.offset_range: [-0.035, 0.035]   (~ +-2 grados)
+    encoder_offset = EventTerm(
+        func=mdp.randomize_encoder_offset,
+        mode="reset",
+        params={"offset_range": (0.0, 0.0)},
+    )
+
     # interval
     push_robot = EventTerm(
         func=mdp.push_by_setting_velocity,

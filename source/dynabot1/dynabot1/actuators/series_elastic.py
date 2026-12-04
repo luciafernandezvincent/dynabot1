@@ -120,6 +120,10 @@ class SeriesElasticActuator(IdealPDActuator):
         self._initialized = torch.zeros(self._num_envs, dtype=torch.bool, device=self._device)
         # ultimo angulo de pata visto, para poder reportar la deflexion del resorte
         self._joint_pos = torch.zeros_like(self.motor_pos)
+        # Error de calibracion del encoder, por entorno y por junta: encoder = motor_real + offset.
+        # Lo sortea un evento en cada reset (domain randomization). En cero el actuador se comporta
+        # exactamente igual que sin el.
+        self.encoder_offset = torch.zeros_like(self.motor_pos)
 
         self._substeps = self._resolve_substeps(cfg.substeps)
 
@@ -183,6 +187,10 @@ class SeriesElasticActuator(IdealPDActuator):
         target_vel = control_action.joint_velocities
         if target_pos is None:
             target_pos = self.motor_pos
+        else:
+            # El servo cierra su lazo contra el ENCODER, no contra el angulo real del motor: llevar
+            # el encoder al objetivo deja el motor real en objetivo - encoder_offset.
+            target_pos = target_pos - self.encoder_offset
         if target_vel is None:
             target_vel = torch.zeros_like(self.motor_vel)
 
